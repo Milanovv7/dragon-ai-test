@@ -7,10 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="DragonAI" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#ffffff" id="metaThemeColor" />
   <title>DragonAI</title>
 
-  <!-- Synchronous Theme Detection (Runs before first paint to prevent light-mode flash) -->
+  <!-- Synchronous Theme Detection (Runs before first paint to prevent flash) -->
   <script>
     (function () {
       try {
@@ -25,6 +27,7 @@
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var isDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
         var root = document.documentElement;
+        var bg = isDark ? '#0d0d0f' : '#ffffff';
 
         if (isDark) {
           root.classList.add('dark');
@@ -35,16 +38,17 @@
           root.setAttribute('data-theme', 'light');
           root.style.colorScheme = 'light';
         }
+        root.style.backgroundColor = bg;
 
         var metaTheme = document.getElementById('metaThemeColor');
         if (metaTheme) {
-          metaTheme.setAttribute('content', isDark ? '#0d0d0f' : '#ffffff');
+          metaTheme.setAttribute('content', bg);
         }
       } catch (err) {}
     })();
   </script>
 
-  <!-- Mobile Home-Screen App Icon & Web Manifest (Synchronous initial manifest so Android splash screen is white in light mode) -->
+  <!-- Mobile Home-Screen App Icon & Web Manifest (Synchronous initial manifest matching active dark/light mode for Android splash screen) -->
   <link id="dynamic-favicon" rel="icon" type="image/png" href="IMG_7732.png" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="IMG_7732.png" />
   <link id="dynamic-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22DragonAI%22%2C%22short_name%22%3A%22DragonAI%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%23ffffff%22%7D" />
@@ -68,9 +72,9 @@
             { src: iconFile, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
           ]
         };
-        var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        var dataUrl = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
         var manEl = document.getElementById('dynamic-manifest');
-        if (manEl) manEl.href = URL.createObjectURL(blob);
+        if (manEl) manEl.setAttribute('href', dataUrl);
       } catch (e) {}
     })();
   </script>
@@ -145,6 +149,18 @@
 
     html.faceid-iphone-top-bar {
       --safe-bottom: max(34px, env(safe-area-inset-bottom, 34px));
+    }
+
+    /* Probe element to measure actual env(safe-area-inset-bottom) in JS */
+    #safe-area-probe {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: env(safe-area-inset-bottom, 0px);
+      pointer-events: none;
+      visibility: hidden;
+      z-index: -1;
     }
 
     /* =========================================================================
@@ -1239,8 +1255,8 @@
       transition: padding-bottom 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    html.iphone-keyboard-open.has-active-messages .messages-viewport {
-      padding-bottom: calc(104px + var(--iphone-kb-offset, 0px));
+    html.iphone-keyboard-open .messages-viewport {
+      padding-bottom: calc(96px + var(--iphone-kb-offset, 0px));
     }
 
     .messages-container {
@@ -1501,31 +1517,41 @@
       );
       border-top: none;
       pointer-events: none;
-      transition: bottom 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                  padding-left 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-                  padding-right 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  padding-left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                  padding-right 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    /* On Face ID iPhones when bottom safe area is in use and not typing, match left/right margin to safe area */
     html.iphone-safearea-active:not(.iphone-keyboard-open) .composer-dock {
-      padding-left: max(14px, var(--safe-bottom));
-      padding-right: max(14px, var(--safe-bottom));
+      padding-left: var(--iphone-safe-bottom-px, var(--safe-bottom));
+      padding-right: var(--iphone-safe-bottom-px, var(--safe-bottom));
     }
 
+    /* When typing on iPhone, expand message bar back to standard 14px side padding (same as without safe area) */
     html.iphone-keyboard-open .composer-dock {
       padding-left: 14px;
       padding-right: 14px;
       padding-bottom: 12px;
+      background: linear-gradient(
+        to top,
+        rgba(var(--bg-app-rgb), 1) 0%,
+        rgba(var(--bg-app-rgb), 0.96) 14px,
+        rgba(var(--bg-app-rgb), 0.62) 42px,
+        rgba(var(--bg-app-rgb), 0) 78px
+      );
     }
 
+    /* Solid opaque background below the bottom dim gradient so chat content is never visible through iOS keyboard transparency */
     html.iphone-keyboard-open .composer-dock::after {
       content: "";
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      height: var(--iphone-kb-offset, 0px);
+      height: calc(var(--iphone-kb-offset, 0px) + 2px);
       background-color: var(--bg-app);
-      z-index: -1;
+      z-index: 1;
       pointer-events: none;
     }
 
@@ -2241,6 +2267,7 @@
   <!-- Hidden App Icon Sources (IMG_7732.png default, IMG_7777.png Android) -->
   <img id="app-icon-source" src="IMG_7732.png" alt="" style="display:none;" />
   <img id="android-app-icon-source" src="IMG_7777.png" alt="" style="display:none;" />
+  <div id="safe-area-probe" aria-hidden="true"></div>
 
   <!-- Toast Stack -->
   <div id="toast-stack" class="toast-stack"></div>
@@ -3633,6 +3660,7 @@
         }
         var metaTheme = document.getElementById('metaThemeColor');
         if (metaTheme) metaTheme.setAttribute('content', dark ? '#0d0d0f' : '#ffffff');
+        document.documentElement.style.backgroundColor = dark ? '#0d0d0f' : '#ffffff';
 
         var segButtons = document.querySelectorAll('[data-theme-opt]');
         for (var i = 0; i < segButtons.length; i++) {
@@ -3925,6 +3953,27 @@
         syncStateToStorage();
         updateScreenVisibility();
       }
+
+      function triggerPwaInstall() {
+        if (state.deferredInstallPrompt) {
+          state.deferredInstallPrompt.prompt();
+          state.deferredInstallPrompt.userChoice.then(function () {
+            state.deferredInstallPrompt = null;
+            if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
+            if (sidebarFooterEl) sidebarFooterEl.classList.add('hidden');
+          });
+        } else {
+          showToast('Use your browser menu to Add to Home Screen');
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
+        if (sidebarFooterEl) sidebarFooterEl.classList.remove('hidden');
+        updateMobileInstallScreenContent();
+      });
 
       function enterWorkspace() {
         state.activeChatId = null;
@@ -4782,16 +4831,33 @@
           document.documentElement.classList.add('is-typing-message');
           updateScrollBottomButton();
           if (isIphoneDevice()) {
+            // Prevent Safari from scrolling the page body/html when focusing the input
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
             syncViewportHeight();
-            setTimeout(syncViewportHeight, 140);
-            setTimeout(syncViewportHeight, 340);
+            setTimeout(function () {
+              window.scrollTo(0, 0);
+              syncViewportHeight();
+            }, 60);
+            setTimeout(function () {
+              window.scrollTo(0, 0);
+              syncViewportHeight();
+            }, 220);
+            setTimeout(function () {
+              window.scrollTo(0, 0);
+              syncViewportHeight();
+            }, 400);
           }
         });
         chatInputEl.addEventListener('blur', function () {
           document.documentElement.classList.remove('is-typing-message');
           updateScrollBottomButton();
           if (isIphoneDevice()) {
-            setTimeout(syncViewportHeight, 80);
+            setTimeout(function () {
+              window.scrollTo(0, 0);
+              syncViewportHeight();
+            }, 80);
           }
         });
       }
@@ -5578,27 +5644,28 @@
       }
 
       if (importDataInputEl) {
-        importDataInputEl.addEventListener('change', function (e) {
-          var f = e.target.files && e.target.files[0];
-          if (!f) return;
-          var r = new FileReader();
-          r.onload = function () {
-            try {
-              var data = JSON.parse(String(r.result || ''));
-              if (data.settings) Object.assign(state.settings, data.settings);
-              if (Array.isArray(data.chats)) state.chats = data.chats;
-              saveGlobalPrefs(state.settings);
-              syncStateToStorage();
-              applyTheme();
-              applyLanguageUI();
-              renderChatList();
-              renderActiveChat();
-              showToast('Data imported');
-            } catch (err) {
-              showToast('Invalid backup file');
+        importDataInputEl.addEventListener('change', async function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            var raw = await readFileAsText(file);
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.chats)) {
+              state.chats = parsed.chats;
             }
-          };
-          r.readAsText(f);
+            if (parsed && parsed.settings && typeof parsed.settings === 'object') {
+              state.settings = Object.assign({}, state.settings, parsed.settings);
+              saveGlobalPrefs(state.settings);
+            }
+            syncStateToStorage();
+            applyTheme();
+            applyLanguageUI();
+            renderChatList();
+            renderActiveChat();
+            showToast('Data imported');
+          } catch (err) {
+            showToast('Invalid backup file');
+          }
         });
       }
 
@@ -5610,23 +5677,13 @@
           btnConfirmClearAll.style.cursor = 'not-allowed';
         }
         if (clearAllModal) clearAllModal.classList.remove('hidden');
+        if (clearAllConfirmInputEl) {
+          setTimeout(function () { clearAllConfirmInputEl.focus(); }, 60);
+        }
       }
 
       function cancelClearAllChats() {
         if (clearAllModal) clearAllModal.classList.add('hidden');
-      }
-
-      function confirmClearAllChats(e) {
-        if (e && e.preventDefault) e.preventDefault();
-        if (!clearAllConfirmInputEl || clearAllConfirmInputEl.value.trim() !== 'CLEAR') return;
-        cancelClearAllChats();
-        state.chats = [];
-        state.activeChatId = null;
-        syncStateToStorage();
-        renderChatList();
-        renderActiveChat();
-        if (settingsModal) settingsModal.classList.add('hidden');
-        showToast('All conversations cleared');
       }
 
       if (clearAllConfirmInputEl) {
@@ -5640,41 +5697,118 @@
         });
       }
 
-      function triggerPwaInstall() {
-        if (!state.deferredInstallPrompt) return;
-        state.deferredInstallPrompt.prompt();
-        state.deferredInstallPrompt.userChoice.then(function () {
-          state.deferredInstallPrompt = null;
-          if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
-          if (sidebarFooterEl) sidebarFooterEl.classList.add('hidden');
-        });
+      function confirmClearAllChats(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!clearAllConfirmInputEl || clearAllConfirmInputEl.value.trim() !== 'CLEAR') return;
+        state.chats = [];
+        state.activeChatId = null;
+        syncStateToStorage();
+        cancelClearAllChats();
+        closeSettings();
+        renderChatList();
+        renderActiveChat();
+        showToast('All chats cleared');
       }
 
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        state.deferredInstallPrompt = e;
-        if (sidebarFooterEl) sidebarFooterEl.classList.remove('hidden');
-        if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
-        updateMobileInstallScreenContent();
-      });
+      var iphoneKeyboardWasOpen = false;
+      var iphonePreKeyboardScrollTop = 0;
+      var iphoneWasAtBottom = false;
+
+      function measureBottomSafeAreaPx() {
+        var probe = document.getElementById('safe-area-probe');
+        var envPx = probe ? probe.getBoundingClientRect().height : 0;
+        if (envPx > 0) return Math.round(envPx);
+        // Fallback detection for Face ID iPhones in standalone PWA mode when env() reports 0
+        if (isIphoneDevice() && isStandalonePwa() && window.screen && window.screen.height >= 812) {
+          return 34;
+        }
+        return 0;
+      }
+
+      function updateIphoneSafeAreaState() {
+        if (!isIphoneDevice()) {
+          document.documentElement.classList.remove('iphone-safearea-active');
+          document.documentElement.style.removeProperty('--iphone-safe-bottom-px');
+          return;
+        }
+        var safePx = measureBottomSafeAreaPx();
+        if (safePx > 0) {
+          document.documentElement.classList.add('iphone-safearea-active');
+          document.documentElement.style.setProperty('--iphone-safe-bottom-px', safePx + 'px');
+        } else {
+          document.documentElement.classList.remove('iphone-safearea-active');
+          document.documentElement.style.removeProperty('--iphone-safe-bottom-px');
+        }
+      }
 
       function syncViewportHeight() {
+        updateIphoneSafeAreaState();
         var vv = window.visualViewport;
+        if (isIphoneDevice()) {
+          // Keep layout viewport anchored at full screen height so iOS never scrolls the whole page
+          var fullH = window.innerHeight;
+          document.documentElement.style.height = fullH + 'px';
+          document.body.style.height = fullH + 'px';
+          window.scrollTo(0, 0);
+
+          var kb = 0;
+          if (vv) {
+            kb = Math.max(0, fullH - vv.height - vv.offsetTop);
+          }
+          var isFocused = document.activeElement === chatInputEl;
+          var open = isFocused || kb > 90;
+          // If input is focused before visualViewport finishes animating, use estimated keyboard height until vv updates
+          var effectiveKb = open ? (kb > 90 ? kb : 0) : 0;
+
+          if (open && !iphoneKeyboardWasOpen) {
+            if (messagesViewport) {
+              iphonePreKeyboardScrollTop = messagesViewport.scrollTop;
+              var distFromBottom = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight;
+              iphoneWasAtBottom = distFromBottom <= 48;
+            }
+          }
+
+          document.documentElement.classList.toggle('iphone-keyboard-open', open);
+          document.documentElement.style.setProperty('--iphone-kb-offset', effectiveKb + 'px');
+          if (composerDockEl) {
+            composerDockEl.style.bottom = effectiveKb + 'px';
+          }
+
+          if (open && effectiveKb > 0 && messagesViewport) {
+            if (iphoneWasAtBottom) {
+              messagesViewport.scrollTop = messagesViewport.scrollHeight;
+            } else if (!iphoneKeyboardWasOpen) {
+              messagesViewport.scrollTop = iphonePreKeyboardScrollTop + effectiveKb;
+            }
+          } else if (!open && iphoneKeyboardWasOpen && messagesViewport) {
+            // Restore scroll position smoothly when keyboard closes
+            var targetScroll = iphoneWasAtBottom ? messagesViewport.scrollHeight : iphonePreKeyboardScrollTop;
+            setTimeout(function () {
+              if (messagesViewport) {
+                messagesViewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
+              }
+            }, 40);
+          }
+
+          iphoneKeyboardWasOpen = open;
+          return;
+        }
+
         var h = vv ? vv.height : window.innerHeight;
         document.documentElement.style.height = h + 'px';
         document.body.style.height = h + 'px';
-        if (isIphoneDevice() && vv) {
-          var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-          var open = document.activeElement === chatInputEl || kb > 90;
-          document.documentElement.classList.toggle('iphone-keyboard-open', open);
-          document.documentElement.style.setProperty('--iphone-kb-offset', (open ? kb : 0) + 'px');
-          if (composerDockEl) composerDockEl.style.bottom = (open ? kb : 0) + 'px';
-        }
       }
+
+      window.addEventListener('scroll', function () {
+        if (isIphoneDevice() && (window.scrollY !== 0 || window.scrollX !== 0)) {
+          window.scrollTo(0, 0);
+        }
+      }, { passive: true });
 
       window.addEventListener('resize', syncViewportHeight);
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
       }
 
       // =======================================================================
