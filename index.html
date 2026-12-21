@@ -25,7 +25,9 @@
         } catch (e) {}
 
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var isDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
+        var isAndroidPwa = /Android/i.test(navigator.userAgent || '') &&
+          ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
+        var isDark = isAndroidPwa ? true : (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark));
         var root = document.documentElement;
         var bg = isDark ? '#0d0d0f' : '#ffffff';
 
@@ -312,6 +314,19 @@
     .welcome-sub-anim {
       animation: welcomeTextReveal 0.48s cubic-bezier(0.16, 1, 0.3, 1) 75ms both;
     }
+
+    .suggestions-grid .suggestion-card {
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+    }
+
+    .suggestions-grid.is-animating .suggestion-card {
+      animation: welcomeTextReveal 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .suggestions-grid.is-animating .suggestion-card:nth-child(1) { animation-delay: 110ms; }
+    .suggestions-grid.is-animating .suggestion-card:nth-child(2) { animation-delay: 170ms; }
+    .suggestions-grid.is-animating .suggestion-card:nth-child(3) { animation-delay: 230ms; }
+    .suggestions-grid.is-animating .suggestion-card:nth-child(4) { animation-delay: 290ms; }
 
     .btn-spring {
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -1700,6 +1715,23 @@
       animation: plusRotate90 1.4s cubic-bezier(0.22, 1, 0.36, 1) 1.45s forwards;
     }
 
+    .mic-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      transition: color 0.18s ease, background-color 0.18s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mic-btn.is-listening {
+      color: #ef4444;
+      background-color: rgba(239, 68, 68, 0.14);
+    }
+
     .scroll-to-bottom-btn {
       position: absolute;
       left: 50%;
@@ -2660,6 +2692,12 @@
               class="chat-input"
             ></textarea>
 
+            <button id="btn-mic" type="button" onclick="window.DragonApp && window.DragonApp.toggleVoiceInput()" aria-label="Voice input" title="Voice input" class="mic-btn btn-spring hover-elevate">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+              </svg>
+            </button>
+
             <button id="btn-send" type="button" onclick="window.DragonApp && window.DragonApp.handleSendOrStop()" aria-label="Send message" title="Send" disabled class="send-btn btn-spring hover-primary">
               <svg id="icon-send" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18"/>
@@ -2783,7 +2821,7 @@
           </div>
         </div>
 
-        <div>
+        <div id="setting-row-appearance">
           <div id="lbl-appearance" class="setting-label">Appearance</div>
           <div class="segmented-group">
             <button id="seg-theme-system" type="button" class="seg-btn" data-theme-opt="system" onclick="window.DragonApp && window.DragonApp.setTheme('system')">System</button>
@@ -3160,6 +3198,11 @@
         return /iPhone|iPod/i.test(ua);
       }
 
+      function isAndroidPwa() {
+        var ua = navigator.userAgent || '';
+        return /Android/i.test(ua) && isStandalonePwa();
+      }
+
       function isDesktop() {
         return window.innerWidth >= 769;
       }
@@ -3464,6 +3507,7 @@
       var pillBarEl = document.getElementById('pill-bar');
       var btnAttachEl = document.getElementById('btn-attach');
       var chatInputEl = document.getElementById('chat-input');
+      var btnMicEl = document.getElementById('btn-mic');
       var btnSendEl = document.getElementById('btn-send');
       var iconSendEl = document.getElementById('icon-send');
       var iconStopEl = document.getElementById('icon-stop');
@@ -3471,6 +3515,7 @@
       var attachmentsBarEl = document.getElementById('attachments-bar');
 
       var settingsModal = document.getElementById('settings-modal');
+      var settingRowAppearance = document.getElementById('setting-row-appearance');
       var toggleEnterSendBtn = document.getElementById('toggle-enter-send');
       var toggleScrollArrowBtn = document.getElementById('toggle-scroll-arrow');
       var toggleAutoKeyboardBtn = document.getElementById('toggle-auto-keyboard');
@@ -3542,6 +3587,7 @@
       var roundedAndroidIconTheme = null;
 
       function isEffectiveDark() {
+        if (isAndroidPwa()) return true;
         if (state.settings.theme === 'dark') return true;
         if (state.settings.theme === 'light') return false;
         return systemDarkMedia ? systemDarkMedia.matches : false;
@@ -3661,6 +3707,10 @@
         var metaTheme = document.getElementById('metaThemeColor');
         if (metaTheme) metaTheme.setAttribute('content', dark ? '#0d0d0f' : '#ffffff');
         document.documentElement.style.backgroundColor = dark ? '#0d0d0f' : '#ffffff';
+
+        if (settingRowAppearance) {
+          settingRowAppearance.classList.toggle('hidden', isAndroidPwa());
+        }
 
         var segButtons = document.querySelectorAll('[data-theme-opt]');
         for (var i = 0; i < segButtons.length; i++) {
@@ -4426,6 +4476,24 @@
         if (btnAttachEl) btnAttachEl.classList.add('is-rotating-plus');
       }
 
+      function triggerNewChatContentAnimation() {
+        if (emptyTitleEl) {
+          emptyTitleEl.classList.remove('welcome-text-anim');
+          void emptyTitleEl.offsetWidth;
+          emptyTitleEl.classList.add('welcome-text-anim');
+        }
+        if (emptySubtitleEl) {
+          emptySubtitleEl.classList.remove('welcome-sub-anim');
+          void emptySubtitleEl.offsetWidth;
+          emptySubtitleEl.classList.add('welcome-sub-anim');
+        }
+        if (suggestionsGridEl) {
+          suggestionsGridEl.classList.remove('is-animating');
+          void suggestionsGridEl.offsetWidth;
+          suggestionsGridEl.classList.add('is-animating');
+        }
+      }
+
       function startNewChat(forcedMode) {
         if (state.isGenerating && state.abortController) {
           state.abortController.abort();
@@ -4440,6 +4508,7 @@
         renderActiveChat();
         closeSidebar();
         triggerNewChatPillGlow();
+        triggerNewChatContentAnimation();
         updateScrollBottomButton();
         if (state.settings.autoOpenKeyboard && !isMobileDevice() && chatInputEl) {
           setTimeout(function () { chatInputEl.focus(); }, 60);
@@ -4664,10 +4733,80 @@
       }
 
       // =======================================================================
-      // 9. FILE ATTACHMENTS & MULTIMODAL PARSING
+      // 10. COMPOSER INPUT, VOICE MIC, SCROLL CONTROLS & VIEWPORT SYNC
       // =======================================================================
+      var speechRecognition = null;
+      var isListeningVoice = false;
+
+      function toggleVoiceInput() {
+        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast(state.settings.language === 'mk' ? 'Гласовното внесување не е поддржано на овој прелистувач' : 'Voice input is not supported on this browser');
+          return;
+        }
+        if (isListeningVoice && speechRecognition) {
+          try { speechRecognition.stop(); } catch (e) {}
+          return;
+        }
+        try {
+          speechRecognition = new SpeechRec();
+          speechRecognition.lang = state.settings.language === 'mk' ? 'mk-MK' : 'en-US';
+          speechRecognition.interimResults = true;
+          speechRecognition.continuous = false;
+          var baseText = chatInputEl && chatInputEl.value ? chatInputEl.value.trim() + ' ' : '';
+
+          speechRecognition.onstart = function () {
+            isListeningVoice = true;
+            if (btnMicEl) btnMicEl.classList.add('is-listening');
+          };
+          speechRecognition.onresult = function (event) {
+            var transcript = '';
+            for (var i = 0; i < event.results.length; i++) {
+              transcript += event.results[i][0].transcript;
+            }
+            if (chatInputEl) {
+              chatInputEl.value = baseText + transcript;
+              autoResizeTextarea();
+              updateSendButtonState();
+            }
+          };
+          speechRecognition.onerror = function () {
+            isListeningVoice = false;
+            if (btnMicEl) btnMicEl.classList.remove('is-listening');
+          };
+          speechRecognition.onend = function () {
+            isListeningVoice = false;
+            if (btnMicEl) btnMicEl.classList.remove('is-listening');
+            updateSendButtonState();
+          };
+          speechRecognition.start();
+        } catch (err) {
+          isListeningVoice = false;
+          if (btnMicEl) btnMicEl.classList.remove('is-listening');
+        }
+      }
+
+      function updateSendButtonState() {
+        if (!btnSendEl) return;
+        btnSendEl.classList.remove('hidden');
+        if (state.isGenerating) {
+          btnSendEl.disabled = false;
+          iconSendEl.classList.add('hidden');
+          iconStopEl.classList.remove('hidden');
+          return;
+        }
+        iconSendEl.classList.remove('hidden');
+        iconStopEl.classList.add('hidden');
+        var hasText = chatInputEl && chatInputEl.value.trim().length > 0;
+        var hasAtt = state.pendingAttachments.length > 0;
+        var canSend = hasText || hasAtt;
+        btnSendEl.disabled = !canSend;
+      }
+
       function triggerFilePicker() {
-        if (fileInputEl) fileInputEl.click();
+        if (fileInputEl) {
+          fileInputEl.click();
+        }
       }
 
       function readFileAsDataUrl(file) {
@@ -4765,24 +4904,6 @@
         state.pendingAttachments = state.pendingAttachments.filter(function (a) { return a.id !== id; });
         renderPendingAttachments();
         updateSendButtonState();
-      }
-
-      // =======================================================================
-      // 10. COMPOSER INPUT, SCROLL CONTROLS & VIEWPORT SYNC
-      // =======================================================================
-      function updateSendButtonState() {
-        if (!btnSendEl) return;
-        if (state.isGenerating) {
-          btnSendEl.disabled = false;
-          iconSendEl.classList.add('hidden');
-          iconStopEl.classList.remove('hidden');
-          return;
-        }
-        iconSendEl.classList.remove('hidden');
-        iconStopEl.classList.add('hidden');
-        var hasText = chatInputEl && chatInputEl.value.trim().length > 0;
-        var hasAtt = state.pendingAttachments.length > 0;
-        btnSendEl.disabled = !(hasText || hasAtt);
       }
 
       function autoResizeTextarea() {
@@ -5288,18 +5409,23 @@
         container.innerHTML = '';
         if (!rawText) return;
 
-        var blockRegex = /```(quiz|flashcards|dragonbuild)\s*\n([\s\S]*?)```/gi;
+        var blockRegex = /```(quiz|flashcards|dragonbuild|html)\s*\n([\s\S]*?)```/gi;
         var last = 0;
         var m;
         while ((m = blockRegex.exec(rawText)) !== null) {
-          if (m.index > last) renderMarkdownSegment(container, rawText.slice(last, m.index));
           var kind = (m[1] || '').toLowerCase();
-          if (kind === 'quiz' && msgObj) renderQuizBlock(container, m[2], msgObj);
-          else if (kind === 'flashcards') renderFlashcardsBlock(container, m[2]);
-          else if (kind === 'dragonbuild') {
-            var code = (m[2] || '').trim();
-            var tm = /<title>([^<]+)<\/title>/i.exec(code);
-            renderBuildCard(container, code, tm && tm[1] ? tm[1].trim() : 'DragonAI Built App');
+          var content = (m[2] || '').trim();
+          // Treat ```html blocks containing a full HTML document in Build mode (or with <!doctype html>) as sandboxed live app previews
+          var isFullHtmlApp = kind === 'dragonbuild' || (kind === 'html' && (state.mode === 'build' || /<!doctype\s+html/i.test(content) || /<html[\s>]/i.test(content)));
+
+          if (m.index > last) renderMarkdownSegment(container, rawText.slice(last, m.index));
+          if (kind === 'quiz' && msgObj) renderQuizBlock(container, content, msgObj);
+          else if (kind === 'flashcards') renderFlashcardsBlock(container, content);
+          else if (isFullHtmlApp) {
+            var tm = /<title>([^<]+)<\/title>/i.exec(content);
+            renderBuildCard(container, content, tm && tm[1] ? tm[1].trim() : 'DragonAI Built App');
+          } else {
+            appendCodeBlock(container, kind, m[2]);
           }
           last = blockRegex.lastIndex;
         }
@@ -5317,6 +5443,7 @@
           emptyStateEl.classList.remove('hidden');
           messagesListEl.classList.add('hidden');
           messagesListEl.innerHTML = '';
+          triggerNewChatContentAnimation();
           updateScrollBottomButton();
           return;
         }
@@ -5503,8 +5630,8 @@
         }
 
         try {
-          var res = await callGemini('gemini-3.5-flash-lite');
-          if (!res.ok) res = await callGemini('gemini-2.5-flash');
+          var res = await callGemini('gemini-2.5-flash');
+          if (!res.ok) res = await callGemini('gemini-2.0-flash');
           if (!res.ok) {
             var errTxt = await res.text();
             throw new Error(errTxt || ('HTTP ' + res.status));
@@ -5553,7 +5680,7 @@
           updateSendButtonState();
 
           if (chat.mode === 'build' && aiMsg.text && window.innerWidth >= 900) {
-            var bm = /```dragonbuild\s*\n([\s\S]*?)```/i.exec(aiMsg.text);
+            var bm = /```(?:dragonbuild|html)\s*\n([\s\S]*?)```/i.exec(aiMsg.text);
             if (bm && bm[1]) {
               var tm = /<title>([^<]+)<\/title>/i.exec(bm[1]);
               openBuildAppPreview(bm[1].trim(), tm && tm[1] ? tm[1].trim() : 'DragonAI Built App');
@@ -5772,22 +5899,26 @@
           document.documentElement.style.setProperty('--iphone-kb-offset', effectiveKb + 'px');
           if (composerDockEl) {
             composerDockEl.style.bottom = effectiveKb + 'px';
+            if (open && effectiveKb > 0) {
+              composerDockEl.style.transform = 'translate3d(0,0,0)';
+            } else {
+              composerDockEl.style.transform = '';
+            }
           }
 
-          if (open && effectiveKb > 0 && messagesViewport) {
+          var hasMessages = document.documentElement.classList.contains('has-active-messages');
+          if (open && effectiveKb > 0 && messagesViewport && hasMessages) {
             if (iphoneWasAtBottom) {
               messagesViewport.scrollTop = messagesViewport.scrollHeight;
             } else if (!iphoneKeyboardWasOpen) {
               messagesViewport.scrollTop = iphonePreKeyboardScrollTop + effectiveKb;
             }
+          } else if (open && !hasMessages && messagesViewport) {
+            // Do not auto-scroll an empty new chat when typing on iPhone
+            messagesViewport.scrollTop = 0;
           } else if (!open && iphoneKeyboardWasOpen && messagesViewport) {
-            // Restore scroll position smoothly when keyboard closes
-            var targetScroll = iphoneWasAtBottom ? messagesViewport.scrollHeight : iphonePreKeyboardScrollTop;
-            setTimeout(function () {
-              if (messagesViewport) {
-                messagesViewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
-              }
-            }, 40);
+            // Keep current scroll position (clamped naturally by browser) instead of auto-scrolling down
+            updateScrollBottomButton();
           }
 
           iphoneKeyboardWasOpen = open;
@@ -5834,6 +5965,7 @@
         clearSearch: clearSearch,
         triggerFilePicker: triggerFilePicker,
         handleSendOrStop: handleSendOrStop,
+        toggleVoiceInput: toggleVoiceInput,
         openSettings: openSettings,
         closeSettings: closeSettings,
         toggleEnterToSend: toggleEnterToSend,
