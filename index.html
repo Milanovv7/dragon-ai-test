@@ -1557,19 +1557,6 @@
       );
     }
 
-    /* Solid opaque background below the bottom dim gradient so chat content is never visible through iOS keyboard transparency */
-    html.iphone-keyboard-open .composer-dock::after {
-      content: "";
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: calc(var(--iphone-kb-offset, 0px) + 2px);
-      background-color: var(--bg-app);
-      z-index: 1;
-      pointer-events: none;
-    }
-
     html.iphone-keyboard-open .scroll-to-bottom-btn {
       bottom: calc(82px + var(--iphone-kb-offset, 0px));
     }
@@ -4097,12 +4084,47 @@
       // =======================================================================
       // 7. SIDEBAR CONTROLS & TOUCH SWIPE GESTURES
       // =======================================================================
-      function openSidebar() {
+      var iosHapticInput = null;
+      function triggerIosSwitchHaptic() {
+        try {
+          if (!iosHapticInput) {
+            iosHapticInput = document.createElement('input');
+            iosHapticInput.type = 'checkbox';
+            iosHapticInput.setAttribute('switch', '');
+            iosHapticInput.setAttribute('aria-hidden', 'true');
+            iosHapticInput.tabIndex = -1;
+            iosHapticInput.style.position = 'fixed';
+            iosHapticInput.style.top = '-9999px';
+            iosHapticInput.style.left = '-9999px';
+            iosHapticInput.style.opacity = '0';
+            iosHapticInput.style.pointerEvents = 'none';
+            document.body.appendChild(iosHapticInput);
+          }
+          iosHapticInput.click();
+        } catch (e) {}
+      }
+
+      function triggerSidebarHaptic(style) {
+        try {
+          if (!isMobileDevice()) return;
+          // Android / Vibration API: crisp click for tap, soft shorter pulse for swipe
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(style === 'soft' ? 6 : 12);
+          } else if (isIphoneDevice()) {
+            // iOS 17.4+/18+ Safari workaround using native switch input click
+            triggerIosSwitchHaptic();
+          }
+        } catch (e) {}
+      }
+
+      function openSidebar(hapticStyle) {
         if (isDesktop()) {
           appShell.classList.add('desktop-sidebar-open');
         } else {
+          var wasOpen = sidebar.classList.contains('is-open');
           sidebar.classList.add('is-open');
           sidebarBackdrop.classList.add('is-open');
+          if (!wasOpen) triggerSidebarHaptic(hapticStyle || 'click');
         }
       }
 
@@ -4111,17 +4133,19 @@
           appShell.classList.toggle('desktop-sidebar-open');
         } else {
           var isOpen = sidebar.classList.contains('is-open');
-          if (isOpen) closeSidebar();
-          else openSidebar();
+          if (isOpen) closeSidebar('click');
+          else openSidebar('click');
         }
       }
 
-      function closeSidebar() {
+      function closeSidebar(hapticStyle) {
         if (isDesktop()) {
           appShell.classList.remove('desktop-sidebar-open');
         } else {
+          var wasOpen = sidebar.classList.contains('is-open');
           sidebar.classList.remove('is-open');
           sidebarBackdrop.classList.remove('is-open');
+          if (wasOpen) triggerSidebarHaptic(hapticStyle || 'click');
         }
       }
 
@@ -4201,11 +4225,11 @@
 
         if (!wasLocked) return;
         if (swipeState.wasOpen) {
-          if (dx < -55) closeSidebar();
-          else openSidebar();
+          if (dx < -55) closeSidebar('soft');
+          else openSidebar('soft');
         } else {
-          if (dx > 55) openSidebar();
-          else closeSidebar();
+          if (dx > 55) openSidebar('soft');
+          else closeSidebar('soft');
         }
       }, { passive: true });
 
@@ -5711,7 +5735,7 @@
       function closeSettings() {
         if (inputApiKeyEl && inputApiKeyEl.value.trim()) state.settings.apiKey = inputApiKeyEl.value.trim();
         if (inputUserNameEl) state.settings.userName = inputUserNameEl.value.trim();
-        if (inputSystemPromptEl) state.settings.systemPrompt = inputSystemPromptEl.value.trim();
+        if (inputSystemPromptEl) inputSystemPromptEl.value = inputSystemPromptEl.value.trim();
         if (inputUserMemoryEl) state.settings.memory = inputUserMemoryEl.value.trim();
 
         saveGlobalPrefs(state.settings);
