@@ -165,6 +165,23 @@
       z-index: -1;
     }
 
+    /* Solid background behind the iOS keyboard (outside transformed containers) */
+    #iphone-keyboard-bg {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--iphone-kb-offset, 0px);
+      background-color: var(--bg-app);
+      z-index: 19;
+      pointer-events: none;
+    }
+
+    html.iphone-keyboard-open #iphone-keyboard-bg {
+      display: block;
+    }
+
     /* =========================================================================
        2. RESET, MOBILE ZOOM PROTECTION & BASE TYPOGRAPHY
        ========================================================================= */
@@ -1561,7 +1578,8 @@
       bottom: calc(82px + var(--iphone-kb-offset, 0px));
     }
 
-    html.is-typing-message .scroll-to-bottom-btn {
+    html.is-typing-message .scroll-to-bottom-btn,
+    html:not(.has-active-messages) .scroll-to-bottom-btn {
       opacity: 0 !important;
       pointer-events: none !important;
       transform: translateX(-50%) translateY(14px) scale(0.88) !important;
@@ -2287,6 +2305,7 @@
   <img id="app-icon-source" src="IMG_7732.png" alt="" style="display:none;" />
   <img id="android-app-icon-source" src="IMG_7777.png" alt="" style="display:none;" />
   <div id="safe-area-probe" aria-hidden="true"></div>
+  <div id="iphone-keyboard-bg" aria-hidden="true"></div>
 
   <!-- Toast Stack -->
   <div id="toast-stack" class="toast-stack"></div>
@@ -4940,8 +4959,9 @@
 
       function updateScrollBottomButton() {
         if (!btnScrollBottom || !messagesViewport) return;
+        var hasMessages = document.documentElement.classList.contains('has-active-messages');
         var typing = document.documentElement.classList.contains('is-typing-message');
-        if (!state.settings.showScrollArrow || typing) {
+        if (!hasMessages || !state.settings.showScrollArrow || typing) {
           btnScrollBottom.classList.remove('is-visible');
           return;
         }
@@ -5735,7 +5755,7 @@
       function closeSettings() {
         if (inputApiKeyEl && inputApiKeyEl.value.trim()) state.settings.apiKey = inputApiKeyEl.value.trim();
         if (inputUserNameEl) state.settings.userName = inputUserNameEl.value.trim();
-        if (inputSystemPromptEl) inputSystemPromptEl.value = inputSystemPromptEl.value.trim();
+        if (inputSystemPromptEl) state.settings.systemPrompt = inputSystemPromptEl.value.trim();
         if (inputUserMemoryEl) state.settings.memory = inputUserMemoryEl.value.trim();
 
         saveGlobalPrefs(state.settings);
