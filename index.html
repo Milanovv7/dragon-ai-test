@@ -2312,12 +2312,12 @@
       gap: 2px;
     }
 
-    /* iPhone full-screen Settings sheet (slower open 0.5s, faster close 0.18s) */
+    /* iPhone full-screen modal bottom sheet Settings (slower open 0.5s, faster close 0.18s) */
     html.is-iphone #settings-modal {
-      padding: 0;
-      align-items: stretch;
+      padding: calc(var(--safe-top) + 12px) 0 0;
+      align-items: flex-end;
       justify-content: stretch;
-      background-color: var(--bg-app);
+      background-color: rgba(0, 0, 0, 0.45);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -2326,9 +2326,10 @@
       max-width: 100%;
       width: 100%;
       height: 100%;
-      border-radius: 0;
-      border: none;
-      box-shadow: none;
+      border-radius: 28px 28px 0 0;
+      border: 1px solid var(--border-subtle);
+      border-bottom: none;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
       animation: sheetSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
@@ -2337,12 +2338,13 @@
     }
 
     html.is-iphone #settings-modal .modal-header {
-      height: calc(66px + var(--safe-top));
-      padding: var(--safe-top) 16px 14px;
+      height: 62px;
+      padding: 12px 18px 10px;
+      border-radius: 28px 28px 0 0;
     }
 
     html.is-iphone #settings-modal .modal-body {
-      padding: calc(74px + var(--safe-top)) 20px max(28px, var(--safe-bottom));
+      padding: 72px 20px max(28px, var(--safe-bottom));
       max-height: 100%;
       height: 100%;
     }
@@ -2380,6 +2382,7 @@
       background-color: var(--bg-card) !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
+      bottom: calc(var(--composer-height, 74px) + 36px + var(--safe-bottom));
     }
 
     html.is-android .composer-dock {
