@@ -4315,6 +4315,20 @@
           updateSendButtonState();
           document.documentElement.classList.toggle('is-typing-message', chatInputEl.value.trim().length > 0);
         });
+        chatInputEl.addEventListener('focus', function () {
+          if (!isIphoneDevice()) return;
+          // Re-sync repeatedly during the iOS keyboard slide-up animation
+          syncViewportHeight();
+          setTimeout(syncViewportHeight, 60);
+          setTimeout(syncViewportHeight, 160);
+          setTimeout(syncViewportHeight, 300);
+          setTimeout(syncViewportHeight, 480);
+        });
+        chatInputEl.addEventListener('blur', function () {
+          if (!isIphoneDevice()) return;
+          setTimeout(syncViewportHeight, 80);
+          setTimeout(syncViewportHeight, 220);
+        });
         chatInputEl.addEventListener('keydown', function (e) {
           if (e.key === 'Enter' && !e.shiftKey && state.settings.enterToSend && !isMobileDevice()) {
             e.preventDefault();
