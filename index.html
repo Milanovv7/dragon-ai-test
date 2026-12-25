@@ -12,10 +12,15 @@
   <meta name="theme-color" content="#ffffff" id="metaThemeColor" />
   <title>DragonAI</title>
 
-  <!-- Synchronous Theme Detection (Runs before first paint to prevent flash) -->
+  <!-- Synchronous Theme & Platform Detection (Runs before first paint to prevent flash) -->
   <script>
     (function () {
       try {
+        var ua = navigator.userAgent || '';
+        var root = document.documentElement;
+        if (/iPhone|iPod/i.test(ua)) root.classList.add('is-iphone');
+        if (/Android/i.test(ua)) root.classList.add('is-android');
+
         var savedTheme = 'system';
         try {
           var stored = window.localStorage ? window.localStorage.getItem('dragonai_theme') : null;
@@ -25,10 +30,9 @@
         } catch (e) {}
 
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var isAndroidPwa = /Android/i.test(navigator.userAgent || '') &&
+        var isAndroidPwa = /Android/i.test(ua) &&
           ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
         var isDark = isAndroidPwa ? true : (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark));
-        var root = document.documentElement;
         var bg = isDark ? '#0d0d0f' : '#ffffff';
 
         if (isDark) {
@@ -165,7 +169,7 @@
       z-index: -1;
     }
 
-    /* Disabled on iPhone so there is no solid black/white bar behind the keyboard */
+    /* Disabled black bar behind iOS keyboard */
     #iphone-keyboard-bg {
       display: none !important;
     }
@@ -264,6 +268,14 @@
     @keyframes typingBounce {
       0%, 80%, 100% { transform: scale(0.55); opacity: 0.35; }
       40% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes sheetSlideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes sheetSlideDown {
+      from { transform: translateY(0); }
+      to { transform: translateY(100%); }
     }
 
     @keyframes pillBorderOrbit {
@@ -1215,23 +1227,6 @@
       color: var(--text-primary);
     }
 
-    .quiz-quick-actions {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .quiz-action-chip {
-      padding: 8px 13px;
-      border-radius: 9999px;
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
     .flashcard-grid {
       margin-top: 12px;
       display: grid;
@@ -1542,13 +1537,12 @@
                   padding-right 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* On Face ID iPhones when bottom safe area is in use and not typing, match left/right margin to safe area */
     html.iphone-safearea-active:not(.iphone-keyboard-open) .composer-dock {
       padding-left: var(--iphone-safe-bottom-px, var(--safe-bottom));
       padding-right: var(--iphone-safe-bottom-px, var(--safe-bottom));
     }
 
-    /* When typing on iPhone, expand message bar back to standard 14px side padding with transparent background (no black bar) */
+    /* When typing on iPhone, keep composer dock transparent (no black bar behind keyboard/message bar) */
     html.iphone-keyboard-open .composer-dock {
       padding-left: 14px;
       padding-right: 14px;
@@ -2264,112 +2258,175 @@
     }
 
     /* =========================================================================
-       11. IPHONE-ONLY LIQUID GLASS REDESIGN (5px BLUR + TRANSPARENCY)
+       11. IPHONE-ONLY LIQUID GLASS REDESIGN (5px BLUR) & FULL-SCREEN SETTINGS
        ========================================================================= */
+    html.is-iphone .pill-bar,
+    html.is-iphone .scroll-to-bottom-btn,
+    html.is-iphone .suggestion-card,
+    html.is-iphone .header-left > .icon-btn,
+    html.is-iphone .header-right,
+    html.is-iphone .btn-new-chat,
+    html.is-iphone .sidebar-search-input,
+    html.is-iphone .sidebar-top > .icon-btn,
+    html.is-iphone #btn-close-settings {
+      border: none !important;
+      backdrop-filter: blur(5px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(5px) saturate(140%) !important;
+    }
+
+    /* Dark mode Liquid Glass: subtle transparency + top-left / bottom-right specular light */
     html.is-iphone.dark .pill-bar,
     html.is-iphone.dark .scroll-to-bottom-btn,
     html.is-iphone.dark .suggestion-card,
-    html.is-iphone.dark .top-header .header-left > button,
-    html.is-iphone.dark .top-header .header-right,
-    html.is-iphone.dark .sidebar .btn-new-chat,
-    html.is-iphone.dark .sidebar .sidebar-search-input,
-    html.is-iphone.dark .sidebar .sidebar-top > .icon-btn,
+    html.is-iphone.dark .header-left > .icon-btn,
+    html.is-iphone.dark .header-right,
+    html.is-iphone.dark .btn-new-chat,
+    html.is-iphone.dark .sidebar-search-input,
+    html.is-iphone.dark .sidebar-top > .icon-btn,
     html.is-iphone.dark #btn-close-settings {
-      background-color: rgba(255, 255, 255, 0.06) !important;
-      backdrop-filter: blur(5px) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(5px) saturate(140%) !important;
-      border-color: transparent !important;
+      background-color: rgba(28, 28, 34, 0.34) !important;
       box-shadow:
-        inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.28),
-        inset -1.5px -1.5px 0 rgba(255, 255, 255, 0.22),
-        0 8px 24px rgba(0, 0, 0, 0.28) !important;
+        inset 1px 1.2px 0.8px -0.5px rgba(255, 255, 255, 0.34),
+        inset -1px -1.2px 0.8px -0.5px rgba(255, 255, 255, 0.24),
+        0 8px 24px rgba(0, 0, 0, 0.22) !important;
     }
 
+    /* Light mode Liquid Glass: subtle transparency + very light shadow */
     html.is-iphone:not(.dark) .pill-bar,
     html.is-iphone:not(.dark) .scroll-to-bottom-btn,
     html.is-iphone:not(.dark) .suggestion-card,
-    html.is-iphone:not(.dark) .top-header .header-left > button,
-    html.is-iphone:not(.dark) .top-header .header-right,
-    html.is-iphone:not(.dark) .sidebar .btn-new-chat,
-    html.is-iphone:not(.dark) .sidebar .sidebar-search-input,
-    html.is-iphone:not(.dark) .sidebar .sidebar-top > .icon-btn,
+    html.is-iphone:not(.dark) .header-left > .icon-btn,
+    html.is-iphone:not(.dark) .header-right,
+    html.is-iphone:not(.dark) .btn-new-chat,
+    html.is-iphone:not(.dark) .sidebar-search-input,
+    html.is-iphone:not(.dark) .sidebar-top > .icon-btn,
     html.is-iphone:not(.dark) #btn-close-settings {
-      background-color: rgba(255, 255, 255, 0.35) !important;
-      backdrop-filter: blur(5px) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(5px) saturate(140%) !important;
-      border-color: transparent !important;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+      background-color: rgba(255, 255, 255, 0.42) !important;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06) !important;
     }
 
-    html.is-iphone .top-header .header-left > button {
-      width: 40px;
-      height: 40px;
+    /* Grouped right-side header bubble (New chat + Settings inside one pill) */
+    html.is-iphone .header-right {
       border-radius: 9999px;
-    }
-
-    html.is-iphone .top-header .header-right {
-      border-radius: 9999px;
-      padding: 2px 4px;
+      padding: 2px;
       gap: 2px;
     }
 
-    html.is-iphone .top-header .header-right > button {
-      width: 36px;
-      height: 36px;
-      border-radius: 9999px;
-    }
-
-    html.is-iphone .sidebar .sidebar-top > .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 9999px;
-      flex-shrink: 0;
-    }
-
-    /* iPhone-only Full-Screen Settings Sheet (Slower Open 0.5s, Faster Close 0.18s) */
-    @keyframes iosSettingsSlideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
-    @keyframes iosSettingsSlideDown {
-      from { transform: translateY(0); }
-      to { transform: translateY(100%); }
-    }
-
+    /* iPhone full-screen Settings sheet (slower open 0.5s, faster close 0.18s) */
     html.is-iphone #settings-modal {
-      padding: 0 !important;
-      align-items: flex-end !important;
-      background-color: transparent !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      animation: none !important;
+      padding: 0;
+      align-items: stretch;
+      justify-content: stretch;
+      background-color: var(--bg-app);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     html.is-iphone #settings-modal .modal-card {
-      width: 100% !important;
-      max-width: 100% !important;
-      height: 100% !important;
-      max-height: 100% !important;
-      border-radius: 0 !important;
-      border: none !important;
-      box-shadow: none !important;
-      animation: iosSettingsSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+      max-width: 100%;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      animation: sheetSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     html.is-iphone #settings-modal.is-closing .modal-card {
-      animation: iosSettingsSlideDown 0.18s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+      animation: sheetSlideDown 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 
     html.is-iphone #settings-modal .modal-header {
-      padding-top: max(14px, var(--safe-top));
-      height: calc(68px + var(--safe-top));
+      height: calc(66px + var(--safe-top));
+      padding: var(--safe-top) 16px 14px;
     }
 
     html.is-iphone #settings-modal .modal-body {
-      max-height: none !important;
-      height: 100% !important;
-      padding-top: calc(74px + var(--safe-top));
-      padding-bottom: max(28px, var(--safe-bottom));
+      padding: calc(74px + var(--safe-top)) 20px max(28px, var(--safe-bottom));
+      max-height: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================================
+       12. ANDROID-ONLY SOLID UI & ROUNDED SIDEBAR
+       ========================================================================= */
+    html.is-android .sidebar {
+      background-color: var(--bg-sidebar) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-top-right-radius: 24px;
+      border-bottom-right-radius: 24px;
+      overflow: hidden;
+    }
+
+    html.is-android .sidebar-backdrop {
+      background-color: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    html.is-android .top-header {
+      height: calc(58px + var(--safe-top));
+      padding: var(--safe-top) 14px 0;
+      background: var(--bg-app) !important;
+      border-bottom: 1px solid var(--border-subtle) !important;
+    }
+
+    html.is-android .top-header::before {
+      display: none !important;
+    }
+
+    html.is-android .scroll-to-bottom-btn {
+      background-color: var(--bg-card) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    html.is-android .composer-dock {
+      background: var(--bg-app) !important;
+      border-top: 1px solid var(--border-subtle) !important;
+    }
+
+    html.is-android .pill-bar {
+      background-color: var(--bg-elevated) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    /* Android black "DragonAI" loading/splash screen */
+    #android-splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background-color: #0d0d0f;
+      color: #f4f4f6;
+      font-size: clamp(2rem, 8vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      transition: opacity 0.28s ease;
+    }
+    html.is-android #android-splash-screen.is-visible {
+      display: flex;
+    }
+    #android-splash-screen.is-hiding {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Keep scroll-to-bottom button spaced consistently above expanded composer */
+    .scroll-to-bottom-btn {
+      bottom: calc(var(--composer-height, 74px) + 12px + var(--safe-bottom));
+    }
+    html.iphone-keyboard-open .scroll-to-bottom-btn {
+      bottom: calc(var(--composer-height, 74px) + 12px + var(--iphone-kb-offset, 0px));
+    }
+
+    /* Smooth fade-in of app elements when closing iPhone Settings */
+    html.is-iphone #app-shell.is-revealing {
+      animation: fadeIn 0.26s ease-out both;
     }
   </style>
 </head>
@@ -2378,6 +2435,7 @@
   <!-- Hidden App Icon Sources (IMG_7732.png default, IMG_7777.png Android) -->
   <img id="app-icon-source" src="IMG_7732.png" alt="" style="display:none;" />
   <img id="android-app-icon-source" src="IMG_7777.png" alt="" style="display:none;" />
+  <div id="android-splash-screen" aria-hidden="true">DragonAI</div>
   <div id="safe-area-probe" aria-hidden="true"></div>
   <div id="iphone-keyboard-bg" aria-hidden="true"></div>
 
@@ -2844,8 +2902,11 @@
       <div class="modal-header">
         <h3 id="settings-modal-title" class="modal-title">Settings</h3>
         <button id="btn-close-settings" type="button" onclick="window.DragonApp && window.DragonApp.closeSettings()" aria-label="Close settings" class="icon-btn btn-spring hover-elevate">
-          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg id="icon-close-settings-x" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+          <svg id="icon-close-settings-check" class="hidden" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
           </svg>
         </button>
       </div>
@@ -3204,18 +3265,23 @@
         }
         mergedChats.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
         var gPrefs = loadGlobalPrefs();
-        var finalSettings = {
-          theme: (recoveredSettings && recoveredSettings.theme) || gPrefs.theme || 'system',
-          language: (recoveredSettings && recoveredSettings.language === 'mk') ? 'mk' : (gPrefs.language === 'mk' ? 'mk' : 'en'),
-          enterToSend: recoveredSettings ? Boolean(recoveredSettings.enterToSend) : Boolean(gPrefs.enterToSend),
-          showScrollArrow: (recoveredSettings && recoveredSettings.showScrollArrow !== undefined) ? Boolean(recoveredSettings.showScrollArrow) : gPrefs.showScrollArrow,
-          autoOpenKeyboard: (recoveredSettings && recoveredSettings.autoOpenKeyboard !== undefined) ? Boolean(recoveredSettings.autoOpenKeyboard) : Boolean(gPrefs.autoOpenKeyboard),
-          userName: (recoveredSettings && recoveredSettings.userName) || gPrefs.userName || '',
-          apiKey: recoveredApiKey || gPrefs.apiKey || '',
-          systemPrompt: (recoveredSettings && recoveredSettings.systemPrompt) || gPrefs.systemPrompt || '',
-          memory: (recoveredSettings && recoveredSettings.memory) || gPrefs.memory || ''
+        var store = {
+          chats: mergedChats,
+          seenWelcome: false,
+          completedNameSetup: false,
+          completedInstallSetup: false,
+          settings: {
+            theme: (recoveredSettings && recoveredSettings.theme) || gPrefs.theme || 'system',
+            language: (recoveredSettings && recoveredSettings.language === 'mk') ? 'mk' : (gPrefs.language === 'mk' ? 'mk' : 'en'),
+            enterToSend: recoveredSettings ? Boolean(recoveredSettings.enterToSend) : Boolean(gPrefs.enterToSend),
+            showScrollArrow: (recoveredSettings && recoveredSettings.showScrollArrow !== undefined) ? Boolean(recoveredSettings.showScrollArrow) : gPrefs.showScrollArrow,
+            autoOpenKeyboard: (recoveredSettings && recoveredSettings.autoOpenKeyboard !== undefined) ? Boolean(recoveredSettings.autoOpenKeyboard) : Boolean(gPrefs.autoOpenKeyboard),
+            userName: (recoveredSettings && recoveredSettings.userName) || gPrefs.userName || '',
+            apiKey: recoveredApiKey || gPrefs.apiKey || '',
+            systemPrompt: (recoveredSettings && recoveredSettings.systemPrompt) || gPrefs.systemPrompt || '',
+            memory: (recoveredSettings && recoveredSettings.memory) || gPrefs.memory || ''
+          }
         };
-        var store = { chats: mergedChats, seenWelcome: false, completedNameSetup: false, completedInstallSetup: false, settings: finalSettings };
         writeLS(LOCAL_DATA_KEY, JSON.stringify(store));
         return store;
       }
@@ -3231,30 +3297,14 @@
       function isMobileDevice() {
         var ua = navigator.userAgent || '';
         return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
-          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-          window.innerWidth < 769;
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || window.innerWidth < 769;
       }
-
-      function isIphoneDevice() {
-        return /iPhone|iPod/i.test(navigator.userAgent || '');
-      }
-
-      if (isIphoneDevice()) {
-        document.documentElement.classList.add('is-iphone');
-      }
-
+      function isIphoneDevice() { return /iPhone|iPod/i.test(navigator.userAgent || ''); }
       function isStandalonePwa() {
-        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-          window.navigator.standalone === true;
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       }
-
-      function isAndroidPwa() {
-        return /Android/i.test(navigator.userAgent || '') && isStandalonePwa();
-      }
-
-      function isDesktop() {
-        return window.innerWidth >= 769;
-      }
+      function isAndroidPwa() { return /Android/i.test(navigator.userAgent || '') && isStandalonePwa(); }
+      function isDesktop() { return window.innerWidth >= 769; }
 
       var state = {
         mode: 'standard',
@@ -3288,37 +3338,55 @@
       var I18N = {
         en: {
           newChat: 'New chat', searchChats: 'Search chats...', settings: 'Settings', installApp: 'Install DragonAI App',
-          noConversations: 'No conversations yet', noMatchingChats: 'No matching chats found', learnBadge: 'Learn', buildBadge: 'Build',
-          modeStandardDesc: 'Everyday minimalist AI chat & coding', modeLearnDesc: 'Upload notes, take interactive quizzes & flashcards',
+          noConversations: 'No conversations yet', noMatchingChats: 'No matching chats found',
+          learnBadge: 'Learn', buildBadge: 'Build',
+          modeStandardDesc: 'Everyday minimalist AI chat & coding',
+          modeLearnDesc: 'Upload notes, take interactive quizzes & flashcards',
           modeBuildDesc: 'Build interactive web apps with live preview & export',
-          emptyTitle: 'How can DragonAI help today?', emptySubtitle: 'Ask anything, upload files or images, or brainstorm ideas.',
-          learnBanner: 'DragonAI Learn · Interactive Study Mode', learnEmptyTitle: 'Ready to master your study material?',
+          emptyTitle: 'How can DragonAI help today?',
+          emptySubtitle: 'Ask anything, upload files or images, or brainstorm ideas.',
+          learnBanner: 'DragonAI Learn · Interactive Study Mode',
+          learnEmptyTitle: 'Ready to master your study material?',
           learnEmptySubtitle: 'Upload your notes, PDFs, or paste any topic to generate fun quizzes, flashcards, and instant explanations.',
-          buildBanner: 'DragonAI Build · Live App Builder', buildEmptyTitle: 'What app would you like to build?',
+          buildBanner: 'DragonAI Build · Live App Builder',
+          buildEmptyTitle: 'What app would you like to build?',
           buildEmptySubtitle: 'Describe any web app, tool, or game and preview it live in desktop or mobile view.',
-          messagePlaceholder: 'Message DragonAI...', learnPlaceholder: 'Upload notes or type a topic to quiz & study...',
+          messagePlaceholder: 'Message DragonAI...',
+          learnPlaceholder: 'Upload notes or type a topic to quiz & study...',
           buildPlaceholder: 'Describe an app to build (e.g., Pomodoro timer, calculator, habit tracker)...',
-          openPreviewBtn: 'Open preview', copyCodeBtn: 'Copy code', downloadAppBtn: 'Download', desktopViewBtn: 'Desktop', mobileViewBtn: 'Mobile',
-          settingsTitle: 'Settings', enterSendLabel: 'Press Enter to send message',
+          openPreviewBtn: 'Open preview', copyCodeBtn: 'Copy code', downloadAppBtn: 'Download',
+          desktopViewBtn: 'Desktop', mobileViewBtn: 'Mobile', settingsTitle: 'Settings',
+          enterSendLabel: 'Press Enter to send message',
           enterSendDesc: 'Off by default so Enter inserts a new line and you click Send to submit.',
-          scrollArrowLabel: 'Show scroll-to-bottom button', scrollArrowDesc: 'Show a floating arrow button above the message bar to jump to the latest message.',
-          autoKeyboardLabel: 'Auto-open keyboard in new chat', autoKeyboardDesc: 'Automatically focus the message box and open the keyboard when starting a new chat or opening the app.',
-          languageLabel: 'Language', appearanceLabel: 'Appearance', themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark',
-          apiKeyLabel: 'Google Gemini API Key', getApiKey: 'Get API Key ↗', apiKeyDesc: 'Required to power DragonAI. Stored locally on this device.',
-          userNameLabel: 'How should DragonAI call you?', userNameDesc: 'Your preferred name or nickname used in greetings and replies.',
-          userNamePlaceholder: 'e.g., Alex (optional)', customInstructionsLabel: 'Custom instructions',
-          customInstructionsDesc: "Optional guidance for DragonAI's tone and style.", memoryLabel: 'Memory',
+          scrollArrowLabel: 'Show scroll-to-bottom button',
+          scrollArrowDesc: 'Show a floating arrow button above the message bar to jump to the latest message.',
+          autoKeyboardLabel: 'Auto-open keyboard in new chat',
+          autoKeyboardDesc: 'Automatically focus the message box and open the keyboard when starting a new chat or opening the app.',
+          languageLabel: 'Language', appearanceLabel: 'Appearance',
+          themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark',
+          apiKeyLabel: 'Google Gemini API Key', getApiKey: 'Get API Key ↗',
+          apiKeyDesc: 'Required to power DragonAI. Stored locally on this device.',
+          userNameLabel: 'How should DragonAI call you?',
+          userNameDesc: 'Your preferred name or nickname used in greetings and replies.',
+          userNamePlaceholder: 'e.g., Alex (optional)',
+          customInstructionsLabel: 'Custom instructions',
+          customInstructionsDesc: "Optional guidance for DragonAI's tone and style.",
+          memoryLabel: 'Memory',
           memoryDesc: 'Write things you want DragonAI to remember about you across all chats.',
           memoryPlaceholder: "e.g., I'm a computer science student, I prefer JavaScript and Python, and I live in Macedonia.",
-          backupLabel: 'Backup & transfer data', backupDesc: 'Export or import your chats, settings, and API key as a JSON file.',
-          exportBtn: 'Export', importBtn: 'Import', clearChatsLabel: 'Clear conversations',
-          clearChatsDesc: 'Delete all saved chats on this device', clearAllBtn: 'Clear All',
-          clearAllModalTitle: 'Clear all conversations?', clearAllModalDesc: 'This will permanently delete all saved chats on this device. Type CLEAR in all capital letters to confirm.',
+          backupLabel: 'Backup & transfer data',
+          backupDesc: 'Export or import your chats, settings, and API key as a JSON file.',
+          exportBtn: 'Export', importBtn: 'Import',
+          clearChatsLabel: 'Clear conversations', clearChatsDesc: 'Delete all saved chats on this device',
+          clearAllBtn: 'Clear All', clearAllModalTitle: 'Clear all conversations?',
+          clearAllModalDesc: 'This will permanently delete all saved chats on this device. Type CLEAR in all capital letters to confirm.',
           clearAllInputLabel: 'Type CLEAR to confirm', deleteEverythingBtn: 'Delete Everything',
           offlineLimitedNotice: 'You are offline — DragonAI will have limited functionality until reconnected.',
-          show: 'Show', hide: 'Hide', copy: 'Copy', copied: 'Copied', quizScore: 'Score', correctLabel: 'Correct!',
-          incorrectLabel: 'Not quite — Explanation:', flipCardHint: 'Tap card to flip', questionSide: 'Question', answerSide: 'Answer',
-          renameBtnLabel: 'Rename chat', cancelBtn: 'Cancel', chatRenamedToast: 'Chat renamed',
+          show: 'Show', hide: 'Hide', copy: 'Copy', copied: 'Copied',
+          quizScore: 'Score', correctLabel: 'Correct!', incorrectLabel: 'Not quite — Explanation:',
+          flipCardHint: 'Tap card to flip', questionSide: 'Question', answerSide: 'Answer',
+          renameChatTitle: 'Rename chat', renameInputLabel: 'Chat title', renamePlaceholder: 'Enter a new title...',
+          renameBtnLabel: 'Rename chat', saveBtn: 'Save', cancelBtn: 'Cancel', chatRenamedToast: 'Chat renamed',
           suggestionsStandard: [
             { title: 'Explain a concept', desc: 'Quantum computing in simple terms', prompt: 'Explain quantum computing in simple, intuitive terms.' },
             { title: 'Write clean code', desc: 'Python script to organize files', prompt: 'Write a clean Python script to organize files in a folder by file extension.' },
@@ -3340,37 +3408,55 @@
         },
         mk: {
           newChat: 'Нов разговор', searchChats: 'Пребарај разговори...', settings: 'Поставки', installApp: 'Инсталирај DragonAI',
-          noConversations: 'Сè уште нема разговори', noMatchingChats: 'Нема пронајдени разговори', learnBadge: 'Учење', buildBadge: 'Гради',
-          modeStandardDesc: 'Минималистички AI разговор и програмирање', modeLearnDesc: 'Прикачи материјали, решавај квизови и флеш-картички',
+          noConversations: 'Сè уште нема разговори', noMatchingChats: 'Нема пронајдени разговори',
+          learnBadge: 'Учење', buildBadge: 'Гради',
+          modeStandardDesc: 'Минималистички AI разговор и програмирање',
+          modeLearnDesc: 'Прикачи материјали, решавај квизови и флеш-картички',
           modeBuildDesc: 'Креирај интерактивни веб-апликации со преглед во живо',
-          emptyTitle: 'Како може DragonAI да помогне денес?', emptySubtitle: 'Прашај што било, прикачи датотеки или слики, или развивај идеи.',
-          learnBanner: 'DragonAI Learn · Интерактивен режим за учење', learnEmptyTitle: 'Подготвени сте да го совладате материјалот?',
+          emptyTitle: 'Како може DragonAI да помогне денес?',
+          emptySubtitle: 'Прашај што било, прикачи датотеки или слики, или развивај идеи.',
+          learnBanner: 'DragonAI Learn · Интерактивен режим за учење',
+          learnEmptyTitle: 'Подготвени сте да го совладате материјалот?',
           learnEmptySubtitle: 'Прикачете белешки или внесете тема за забавни квизови, прашања со повеќе избори и објаснувања.',
-          buildBanner: 'DragonAI Build · Градител на апликации', buildEmptyTitle: 'Каква апликација сакате да изградите?',
+          buildBanner: 'DragonAI Build · Градител на апликации',
+          buildEmptyTitle: 'Каква апликација сакате да изградите?',
           buildEmptySubtitle: 'Опишете веб-апликација, алатка или игра и тестирајте ја веднаш во живо.',
-          messagePlaceholder: 'Порака до DragonAI...', learnPlaceholder: 'Прикачи материјал или внеси тема за квиз...',
+          messagePlaceholder: 'Порака до DragonAI...',
+          learnPlaceholder: 'Прикачи материјал или внеси тема за квиз...',
           buildPlaceholder: 'Опиши апликација за градење (пр., тајмер, калкулатор, планер)...',
-          openPreviewBtn: 'Отвори преглед', copyCodeBtn: 'Копирај код', downloadAppBtn: 'Преземи', desktopViewBtn: 'Десктоп', mobileViewBtn: 'Мобилен',
-          settingsTitle: 'Поставки', enterSendLabel: 'Притисни Enter за испраќање порака',
+          openPreviewBtn: 'Отвори преглед', copyCodeBtn: 'Копирај код', downloadAppBtn: 'Преземи',
+          desktopViewBtn: 'Десктоп', mobileViewBtn: 'Мобилен', settingsTitle: 'Поставки',
+          enterSendLabel: 'Притисни Enter за испраќање порака',
           enterSendDesc: 'Исклучено стандардно за Enter да додава нов ред, а испраќањето да оди преку копчето.',
-          scrollArrowLabel: 'Копче за лизгање до дното', scrollArrowDesc: 'Прикажи лебдечко копче со стрелка надолу над полето за порака.',
-          autoKeyboardLabel: 'Автоматски отвори тастатура во нов разговор', autoKeyboardDesc: 'Автоматски фокусирај го полето за порака и отвори ја тастатурата при нов разговор или отворање на апликацијата.',
-          languageLabel: 'Јазик', appearanceLabel: 'Изглед', themeSystem: 'Системски', themeLight: 'Светол', themeDark: 'Темен',
-          apiKeyLabel: 'Google Gemini API клуч', getApiKey: 'Земи API клуч ↗', apiKeyDesc: 'Задолжителен за работа на DragonAI. Се зачувува локално на овој уред.',
-          userNameLabel: 'Како да ти се обраќа DragonAI?', userNameDesc: 'Твоето име или прекар за поздрави и персонализирани одговори.',
-          userNamePlaceholder: 'пр., Алекс (опционално)', customInstructionsLabel: 'Прилагодени инструкции',
-          customInstructionsDesc: 'Дополнителни насоки за стилот и одговорите на DragonAI.', memoryLabel: 'Меморија',
+          scrollArrowLabel: 'Копче за лизгање до дното',
+          scrollArrowDesc: 'Прикажи лебдечко копче со стрелка надолу над полето за порака.',
+          autoKeyboardLabel: 'Автоматски отвори тастатура во нов разговор',
+          autoKeyboardDesc: 'Автоматски фокусирај го полето за порака и отвори ја тастатурата при нов разговор или отворање на апликацијата.',
+          languageLabel: 'Јазик', appearanceLabel: 'Изглед',
+          themeSystem: 'Системски', themeLight: 'Светол', themeDark: 'Темен',
+          apiKeyLabel: 'Google Gemini API клуч', getApiKey: 'Земи API клуч ↗',
+          apiKeyDesc: 'Задолжителен за работа на DragonAI. Се зачувува локално на овој уред.',
+          userNameLabel: 'Како да ти се обраќа DragonAI?',
+          userNameDesc: 'Твоето име или прекар за поздрави и персонализирани одговори.',
+          userNamePlaceholder: 'пр., Алекс (опционално)',
+          customInstructionsLabel: 'Прилагодени инструкции',
+          customInstructionsDesc: 'Дополнителни насоки за стилот и одговорите на DragonAI.',
+          memoryLabel: 'Меморија',
           memoryDesc: 'Запишете работи што сакате DragonAI да ги памети за вас во сите разговори.',
           memoryPlaceholder: 'пр., Студент сум по информатика, преферирам JavaScript и Python.',
-          backupLabel: 'Резервна копија и пренос', backupDesc: 'Извезете или увезете ги вашите разговори, поставки и API клуч како JSON.',
-          exportBtn: 'Извези', importBtn: 'Увези', clearChatsLabel: 'Избриши ги сите разговори',
-          clearChatsDesc: 'Ги брише сите зачувани разговори на овој уред', clearAllBtn: 'Избриши сè',
-          clearAllModalTitle: 'Да се избришат сите разговори?', clearAllModalDesc: 'Ова трајно ќе ги избрише сите зачувани разговори на овој уред. Напишете CLEAR со големи букви за потврда.',
+          backupLabel: 'Резервна копија и пренос',
+          backupDesc: 'Извезете или увезете ги вашите разговори, поставки и API клуч како JSON.',
+          exportBtn: 'Извези', importBtn: 'Увези',
+          clearChatsLabel: 'Избриши ги сите разговори', clearChatsDesc: 'Ги брише сите зачувани разговори на овој уред',
+          clearAllBtn: 'Избриши сè', clearAllModalTitle: 'Да се избришат сите разговори?',
+          clearAllModalDesc: 'Ова трајно ќе ги избрише сите зачувани разговори на овој уред. Напишете CLEAR со големи букви за потврда.',
           clearAllInputLabel: 'Напишете CLEAR за потврда', deleteEverythingBtn: 'Избриши сè',
           offlineLimitedNotice: 'Офлајн сте — DragonAI ќе има ограничена функционалност додека не се поврзете повторно.',
-          show: 'Прикажи', hide: 'Сокриј', copy: 'Копирај', copied: 'Копирано', quizScore: 'Резултат', correctLabel: 'Точно!',
-          incorrectLabel: 'Неточно — Објаснување:', flipCardHint: 'Допри за превртување', questionSide: 'Прашање', answerSide: 'Одговор',
-          renameBtnLabel: 'Преименувај разговор', cancelBtn: 'Откажи', chatRenamedToast: 'Разговорот е преименуван',
+          show: 'Прикажи', hide: 'Сокриј', copy: 'Копирај', copied: 'Копирано',
+          quizScore: 'Резултат', correctLabel: 'Точно!', incorrectLabel: 'Неточно — Објаснување:',
+          flipCardHint: 'Допри за превртување', questionSide: 'Прашање', answerSide: 'Одговор',
+          renameChatTitle: 'Преименувај разговор', renameInputLabel: 'Наслов на разговорот', renamePlaceholder: 'Внеси нов наслов...',
+          renameBtnLabel: 'Преименувај разговор', saveBtn: 'Зачувај', cancelBtn: 'Откажи', chatRenamedToast: 'Разговорот е преименуван',
           suggestionsStandard: [
             { title: 'Објасни концепт', desc: 'Квантно компјутерство на едноставен начин', prompt: 'Објасни го квантното компјутерство на едноставен и разбирлив начин.' },
             { title: 'Напиши чист код', desc: 'Python скрипта за организирање датотеки', prompt: 'Напиши чиста Python скрипта што организира датотеки во папка според нивната екстензија.' },
@@ -3397,7 +3483,7 @@
         return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
       }
 
-      // DOM REFERENCES
+      // DOM refs
       var welcomeScreen = document.getElementById('welcome-screen');
       var apiKeySetupScreen = document.getElementById('apikey-setup-screen');
       var setupGeminiKeyInput = document.getElementById('setup-gemini-key');
@@ -3496,7 +3582,9 @@
           navigator.clipboard.writeText(text).then(function () {
             showToast(state.settings.language === 'mk' ? 'Копирано во привремена меморија' : 'Copied to clipboard');
           }).catch(function () { fallbackCopy(text); });
-        } else { fallbackCopy(text); }
+        } else {
+          fallbackCopy(text);
+        }
       }
 
       function fallbackCopy(text) {
@@ -3515,6 +3603,8 @@
 
       var systemDarkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
       var manifestBlobUrl = null;
+      var roundedAndroidIconUrl = null;
+      var roundedAndroidIconTheme = null;
 
       function isEffectiveDark() {
         if (isAndroidPwa()) return true;
@@ -3523,17 +3613,58 @@
         return systemDarkMedia ? systemDarkMedia.matches : false;
       }
 
+      function getAppIconDataUrl(isDark) {
+        try {
+          var isAndroid = /Android/i.test(navigator.userAgent || '');
+          var imgId = isAndroid ? 'android-app-icon-source' : 'app-icon-source';
+          var imgEl = document.getElementById(imgId);
+          if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+            if (isAndroid) {
+              var themeTag = isDark ? 'dark' : 'light';
+              if (roundedAndroidIconUrl && roundedAndroidIconTheme === themeTag) return roundedAndroidIconUrl;
+              var size = 512, radius = Math.round(size * 0.225);
+              var c = document.createElement('canvas'); c.width = size; c.height = size;
+              var ctx = c.getContext('2d');
+              if (ctx) {
+                ctx.clearRect(0, 0, size, size);
+                ctx.beginPath();
+                ctx.moveTo(radius, 0); ctx.lineTo(size - radius, 0); ctx.quadraticCurveTo(size, 0, size, radius);
+                ctx.lineTo(size, size - radius); ctx.quadraticCurveTo(size, size, size - radius, size);
+                ctx.lineTo(radius, size); ctx.quadraticCurveTo(0, size, 0, size - radius);
+                ctx.lineTo(0, radius); ctx.quadraticCurveTo(0, 0, radius, 0); ctx.closePath();
+                ctx.save(); ctx.clip();
+                ctx.fillStyle = isDark ? '#0d0d0f' : '#ffffff';
+                ctx.fillRect(0, 0, size, size);
+                ctx.drawImage(imgEl, 0, 0, size, size);
+                ctx.restore();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
+                ctx.stroke();
+                roundedAndroidIconUrl = c.toDataURL('image/png');
+                roundedAndroidIconTheme = themeTag;
+                return roundedAndroidIconUrl;
+              }
+            }
+            return imgEl.src;
+          }
+          return isAndroid ? 'IMG_7777.png' : 'IMG_7732.png';
+        } catch (e) {
+          return /Android/i.test(navigator.userAgent || '') ? 'IMG_7777.png' : 'IMG_7732.png';
+        }
+      }
+
       function applyAppIconAndManifest(isDark) {
+        var iconUrl = getAppIconDataUrl(isDark);
+        var fav = document.getElementById('dynamic-favicon');
+        var apple = document.getElementById('dynamic-apple-icon');
+        if (fav) fav.href = iconUrl;
+        if (apple) apple.href = iconUrl;
         var bg = isDark ? '#0d0d0f' : '#ffffff';
-        var iconUrl = /Android/i.test(navigator.userAgent || '') ? 'IMG_7777.png' : 'IMG_7732.png';
         var manifestObj = {
-          name: 'DragonAI',
-          short_name: 'DragonAI',
+          name: 'DragonAI', short_name: 'DragonAI',
           description: 'Minimalist AI chat powered by Google Gemini',
           start_url: window.location.href.split('#')[0],
-          display: 'standalone',
-          background_color: bg,
-          theme_color: bg,
+          display: 'standalone', background_color: bg, theme_color: bg,
           icons: [
             { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
             { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
@@ -3552,13 +3683,9 @@
         var dark = isEffectiveDark();
         var root = document.documentElement;
         if (dark) {
-          root.classList.add('dark');
-          root.setAttribute('data-theme', 'dark');
-          root.style.colorScheme = 'dark';
+          root.classList.add('dark'); root.setAttribute('data-theme', 'dark'); root.style.colorScheme = 'dark';
         } else {
-          root.classList.remove('dark');
-          root.setAttribute('data-theme', 'light');
-          root.style.colorScheme = 'light';
+          root.classList.remove('dark'); root.setAttribute('data-theme', 'light'); root.style.colorScheme = 'light';
         }
         var metaTheme = document.getElementById('metaThemeColor');
         if (metaTheme) metaTheme.setAttribute('content', dark ? '#0d0d0f' : '#ffffff');
@@ -3607,7 +3734,8 @@
       }
 
       function updateMobileInstallScreenContent() {
-        var isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         if (mobileInstallInstructionsEl) {
           if (isIos) {
             mobileInstallInstructionsEl.innerHTML = 'To install on iPhone or iPad:<br>1. Tap the <strong>Share</strong> button in your browser toolbar.<br>2. Scroll down and tap <strong>Add to Home Screen</strong>.';
@@ -3631,89 +3759,72 @@
         }
         if (!state.seenWelcome && !hasExistingHistory) {
           welcomeScreen.classList.remove('hidden'); apiKeySetupScreen.classList.add('hidden'); userNameScreen.classList.add('hidden');
-          if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden');
-          appShell.classList.add('hidden'); return;
+          if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden'); appShell.classList.add('hidden'); return;
         }
         if (!hasApiKey) {
           welcomeScreen.classList.add('hidden'); apiKeySetupScreen.classList.remove('hidden'); userNameScreen.classList.add('hidden');
-          if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden');
-          appShell.classList.add('hidden'); return;
+          if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden'); appShell.classList.add('hidden'); return;
         }
         if (!state.completedNameSetup && !(state.settings.userName || '').trim()) {
           welcomeScreen.classList.add('hidden'); apiKeySetupScreen.classList.add('hidden'); userNameScreen.classList.remove('hidden');
-          if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden');
-          appShell.classList.add('hidden'); return;
+          if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden'); appShell.classList.add('hidden'); return;
         }
         welcomeScreen.classList.add('hidden'); apiKeySetupScreen.classList.add('hidden'); userNameScreen.classList.add('hidden');
-        if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden');
-        appShell.classList.remove('hidden');
+        if (mobileInstallScreen) mobileInstallScreen.classList.add('hidden'); appShell.classList.remove('hidden');
       }
 
       function continueFromWelcome() {
-        state.seenWelcome = true;
-        syncStateToStorage();
-        updateScreenVisibility();
-        updateSetupSaveButtonState();
+        state.seenWelcome = true; syncStateToStorage(); updateScreenVisibility(); updateSetupSaveButtonState();
       }
-
       function isValidGeminiApiKey(key) {
         return /^(AIza|AQ\.|EQ\.)[0-9A-Za-z._-]{20,}$/.test(String(key || '').trim());
       }
-
       function updateSetupSaveButtonState() {
         if (!btnSaveSetupKey) return;
         btnSaveSetupKey.disabled = !isValidGeminiApiKey(setupGeminiKeyInput ? setupGeminiKeyInput.value : '');
       }
-
       async function pasteSetupApiKey() {
         if (!setupGeminiKeyInput) return;
         var pastedText = '';
         try { if (navigator.clipboard && navigator.clipboard.readText) pastedText = await navigator.clipboard.readText(); } catch (err) {}
+        if (!pastedText) {
+          try { setupGeminiKeyInput.focus(); setupGeminiKeyInput.select(); document.execCommand('paste'); pastedText = setupGeminiKeyInput.value || ''; } catch (err2) {}
+        }
         if (pastedText && pastedText.trim()) {
           setupGeminiKeyInput.value = pastedText.trim();
           setupGeminiKeyInput.dispatchEvent(new Event('input', { bubbles: true }));
           setupGeminiKeyInput.focus();
           updateSetupSaveButtonState();
           showToast(state.settings.language === 'mk' ? 'API клучот е залепен!' : 'API key pasted!');
-        } else { setupGeminiKeyInput.focus(); }
+        } else {
+          setupGeminiKeyInput.focus();
+        }
       }
-
       if (setupGeminiKeyInput) {
         setupGeminiKeyInput.addEventListener('input', updateSetupSaveButtonState);
+        setupGeminiKeyInput.addEventListener('focus', updateSetupSaveButtonState);
       }
-
       function saveInitialApiKey(e) {
         if (e && e.preventDefault) e.preventDefault();
         var keyVal = setupGeminiKeyInput ? setupGeminiKeyInput.value.trim() : '';
         if (!isValidGeminiApiKey(keyVal)) {
           showToast(state.settings.language === 'mk' ? 'Внесете валиден Google Gemini API клуч' : 'Please enter a valid Google Gemini API key');
-          return;
+          if (setupGeminiKeyInput) setupGeminiKeyInput.focus(); return;
         }
-        state.seenWelcome = true;
-        state.settings.apiKey = keyVal;
-        saveGlobalPrefs(state.settings);
-        syncStateToStorage();
-        updateScreenVisibility();
+        state.seenWelcome = true; state.settings.apiKey = keyVal;
+        saveGlobalPrefs(state.settings); syncStateToStorage(); updateScreenVisibility();
         if (setupUserNameInput && !userNameScreen.classList.contains('hidden')) {
           setTimeout(function () { setupUserNameInput.focus(); }, 120);
         } else { enterWorkspace(); }
       }
-
       function saveInitialUserName(e) {
         if (e && e.preventDefault) e.preventDefault();
         state.settings.userName = setupUserNameInput ? setupUserNameInput.value.trim() : '';
-        state.completedNameSetup = true;
-        saveGlobalPrefs(state.settings);
-        syncStateToStorage();
-        enterWorkspace();
+        state.completedNameSetup = true; saveGlobalPrefs(state.settings); syncStateToStorage(); enterWorkspace();
       }
-
       function skipInitialUserName() {
-        state.completedNameSetup = true;
-        syncStateToStorage();
-        enterWorkspace();
+        state.completedNameSetup = true; syncStateToStorage(); enterWorkspace();
       }
-
       function installFromSetupScreen() {
         if (state.deferredInstallPrompt) {
           state.deferredInstallPrompt.prompt();
@@ -3721,22 +3832,13 @@
             state.deferredInstallPrompt = null;
             if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
             if (sidebarFooterEl) sidebarFooterEl.classList.add('hidden');
-            state.completedInstallSetup = true;
-            syncStateToStorage();
-            updateScreenVisibility();
+            state.completedInstallSetup = true; syncStateToStorage(); updateScreenVisibility();
           });
-        } else {
-          updateMobileInstallScreenContent();
-          showToast('Use your browser menu to Add to Home Screen');
-        }
+        } else { updateMobileInstallScreenContent(); showToast('Use your browser menu to Add to Home Screen'); }
       }
-
       function skipMobileInstallStep() {
-        state.completedInstallSetup = true;
-        syncStateToStorage();
-        updateScreenVisibility();
+        state.completedInstallSetup = true; syncStateToStorage(); updateScreenVisibility();
       }
-
       function triggerPwaInstall() {
         if (state.deferredInstallPrompt) {
           state.deferredInstallPrompt.prompt();
@@ -3747,10 +3849,8 @@
           });
         } else { showToast('Use your browser menu to Add to Home Screen'); }
       }
-
       window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        state.deferredInstallPrompt = e;
+        e.preventDefault(); state.deferredInstallPrompt = e;
         if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
         if (sidebarFooterEl) sidebarFooterEl.classList.remove('hidden');
         updateMobileInstallScreenContent();
@@ -3761,16 +3861,23 @@
         if (sidebarSearchInput) sidebarSearchInput.value = '';
         state.searchQuery = '';
         if (btnClearSearch) btnClearSearch.classList.add('hidden');
-        applyLanguageUI();
-        applyTheme();
-        renderChatList();
-        renderActiveChat();
-        triggerNewChatPillGlow();
+        applyLanguageUI(); applyTheme(); renderChatList(); renderActiveChat(); triggerNewChatPillGlow();
         if (window.innerWidth >= 1024) appShell.classList.add('desktop-sidebar-open');
         else closeSidebar();
         updateScreenVisibility();
+        if (state.settings.autoOpenKeyboard && !isMobileDevice() && chatInputEl) {
+          setTimeout(function () { chatInputEl.focus(); }, 180);
+        }
       }
 
+      function setupOfflineSupport() {
+        window.addEventListener('offline', function () { showToast(t('offlineLimitedNotice')); });
+        setTimeout(function () {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) showToast(t('offlineLimitedNotice'));
+        }, 900);
+      }
+
+      // Sidebar haptics + auto-blur search on close
       var iosHapticInput = null;
       function triggerIosSwitchHaptic() {
         try {
@@ -3778,13 +3885,14 @@
             iosHapticInput = document.createElement('input');
             iosHapticInput.type = 'checkbox';
             iosHapticInput.setAttribute('switch', '');
+            iosHapticInput.setAttribute('aria-hidden', 'true');
+            iosHapticInput.tabIndex = -1;
             iosHapticInput.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none;';
             document.body.appendChild(iosHapticInput);
           }
           iosHapticInput.click();
         } catch (e) {}
       }
-
       function triggerSidebarHaptic(style) {
         try {
           if (!isMobileDevice()) return;
@@ -3792,64 +3900,60 @@
           else if (isIphoneDevice()) triggerIosSwitchHaptic();
         } catch (e) {}
       }
-
       function openSidebar(hapticStyle) {
         if (isDesktop()) appShell.classList.add('desktop-sidebar-open');
         else {
           var wasOpen = sidebar.classList.contains('is-open');
-          sidebar.classList.add('is-open');
-          sidebarBackdrop.classList.add('is-open');
+          sidebar.classList.add('is-open'); sidebarBackdrop.classList.add('is-open');
           if (!wasOpen) triggerSidebarHaptic(hapticStyle || 'click');
         }
       }
-
       function toggleSidebar() {
         if (isDesktop()) appShell.classList.toggle('desktop-sidebar-open');
-        else {
-          if (sidebar.classList.contains('is-open')) closeSidebar('click');
-          else openSidebar('click');
-        }
+        else if (sidebar.classList.contains('is-open')) closeSidebar('click');
+        else openSidebar('click');
       }
-
       function closeSidebar(hapticStyle) {
+        if (sidebarSearchInput && document.activeElement === sidebarSearchInput) {
+          sidebarSearchInput.blur();
+        }
         if (isDesktop()) appShell.classList.remove('desktop-sidebar-open');
         else {
           var wasOpen = sidebar.classList.contains('is-open');
-          sidebar.classList.remove('is-open');
-          sidebarBackdrop.classList.remove('is-open');
+          sidebar.classList.remove('is-open'); sidebarBackdrop.classList.remove('is-open');
           if (wasOpen) triggerSidebarHaptic(hapticStyle || 'click');
         }
       }
 
+      // Swipe gestures for sidebar
       var swipeState = { active: false, startX: 0, startY: 0, currentX: 0, wasOpen: false, lockedHorizontal: false };
       document.addEventListener('touchstart', function (e) {
         if (isDesktop() || appShell.classList.contains('hidden')) return;
         if (!settingsModal.classList.contains('hidden') || !mobileBuildModal.classList.contains('hidden')) return;
         if (e.touches.length !== 1) return;
-        swipeState.active = true; swipeState.startX = e.touches[0].clientX; swipeState.startY = e.touches[0].clientY;
-        swipeState.currentX = e.touches[0].clientX; swipeState.wasOpen = sidebar.classList.contains('is-open'); swipeState.lockedHorizontal = false;
+        var touch = e.touches[0];
+        swipeState = { active: true, startX: touch.clientX, startY: touch.clientY, currentX: touch.clientX, wasOpen: sidebar.classList.contains('is-open'), lockedHorizontal: false };
       }, { passive: true });
       document.addEventListener('touchmove', function (e) {
         if (!swipeState.active || e.touches.length !== 1) return;
-        var dx = e.touches[0].clientX - swipeState.startX;
-        var dy = e.touches[0].clientY - swipeState.startY;
+        var touch = e.touches[0];
+        var dx = touch.clientX - swipeState.startX, dy = touch.clientY - swipeState.startY;
         if (!swipeState.lockedHorizontal) {
           if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { swipeState.active = false; return; }
           if (Math.abs(dx) > 10) { swipeState.lockedHorizontal = true; sidebar.classList.add('is-swiping'); sidebarBackdrop.classList.add('is-swiping'); }
           else return;
         }
-        swipeState.currentX = e.touches[0].clientX;
+        swipeState.currentX = touch.clientX;
         var width = sidebar.offsetWidth || 280;
-        var translatePx = swipeState.wasOpen ? Math.max(-width, Math.min(0, dx)) : Math.max(-width, Math.min(0, -width + dx));
-        var progress = 1 - Math.abs(translatePx) / width;
-        sidebar.style.transform = 'translateX(' + translatePx + 'px)';
+        var tx = swipeState.wasOpen ? Math.max(-width, Math.min(0, dx)) : Math.max(-width, Math.min(0, -width + dx));
+        var progress = 1 - Math.abs(tx) / width;
+        sidebar.style.transform = 'translateX(' + tx + 'px)';
         sidebarBackdrop.style.opacity = String(Math.max(0, Math.min(1, progress)));
         sidebarBackdrop.style.pointerEvents = progress > 0.05 ? 'auto' : 'none';
       }, { passive: true });
       document.addEventListener('touchend', function () {
         if (!swipeState.active) return;
-        var wasLocked = swipeState.lockedHorizontal;
-        var dx = swipeState.currentX - swipeState.startX;
+        var wasLocked = swipeState.lockedHorizontal, dx = swipeState.currentX - swipeState.startX;
         swipeState.active = false; swipeState.lockedHorizontal = false;
         sidebar.classList.remove('is-swiping'); sidebarBackdrop.classList.remove('is-swiping');
         sidebar.style.transform = ''; sidebarBackdrop.style.opacity = ''; sidebarBackdrop.style.pointerEvents = '';
@@ -3864,6 +3968,41 @@
         if (sidebarSearchInput) sidebarSearchInput.placeholder = t('searchChats');
         var installSpan = document.querySelector('#btn-install-pwa span');
         if (installSpan) installSpan.textContent = t('installApp');
+        var descStd = document.getElementById('mode-desc-standard'); if (descStd) descStd.textContent = t('modeStandardDesc');
+        var descLrn = document.getElementById('mode-desc-learn'); if (descLrn) descLrn.textContent = t('modeLearnDesc');
+        var descBld = document.getElementById('mode-desc-build'); if (descBld) descBld.textContent = t('modeBuildDesc');
+        var optLrnBadge = document.getElementById('mode-opt-learn-badge'); if (optLrnBadge) optLrnBadge.textContent = t('learnBadge');
+        var optBldBadge = document.getElementById('mode-opt-build-badge'); if (optBldBadge) optBldBadge.textContent = t('buildBadge');
+        var setModalTitle = document.getElementById('settings-modal-title'); if (setModalTitle) setModalTitle.textContent = t('settingsTitle');
+        var lblEnter = document.getElementById('lbl-enter-send'); if (lblEnter) lblEnter.textContent = t('enterSendLabel');
+        var descEnter = document.getElementById('desc-enter-send'); if (descEnter) descEnter.textContent = t('enterSendDesc');
+        var lblArrow = document.getElementById('lbl-scroll-arrow'); if (lblArrow) lblArrow.textContent = t('scrollArrowLabel');
+        var descArrow = document.getElementById('desc-scroll-arrow'); if (descArrow) descArrow.textContent = t('scrollArrowDesc');
+        var lblAutoKb = document.getElementById('lbl-auto-keyboard'); if (lblAutoKb) lblAutoKb.textContent = t('autoKeyboardLabel');
+        var descAutoKb = document.getElementById('desc-auto-keyboard'); if (descAutoKb) descAutoKb.textContent = t('autoKeyboardDesc');
+        var lblLang = document.getElementById('lbl-language'); if (lblLang) lblLang.textContent = t('languageLabel');
+        var lblApp = document.getElementById('lbl-appearance'); if (lblApp) lblApp.textContent = t('appearanceLabel');
+        var tSys = document.getElementById('seg-theme-system'); if (tSys) tSys.textContent = t('themeSystem');
+        var tLgt = document.getElementById('seg-theme-light'); if (tLgt) tLgt.textContent = t('themeLight');
+        var tDrk = document.getElementById('seg-theme-dark'); if (tDrk) tDrk.textContent = t('themeDark');
+        var lblApi = document.getElementById('lbl-api-key'); if (lblApi) lblApi.textContent = t('apiKeyLabel');
+        var lnkApi = document.getElementById('link-get-api-key'); if (lnkApi) lnkApi.textContent = t('getApiKey');
+        var descApi = document.getElementById('desc-api-key'); if (descApi) descApi.textContent = t('apiKeyDesc');
+        var lblUser = document.getElementById('lbl-user-name'); if (lblUser) lblUser.textContent = t('userNameLabel');
+        var descUser = document.getElementById('desc-user-name'); if (descUser) descUser.textContent = t('userNameDesc');
+        if (inputUserNameEl) inputUserNameEl.placeholder = t('userNamePlaceholder');
+        var lblCust = document.getElementById('lbl-custom-instructions'); if (lblCust) lblCust.textContent = t('customInstructionsLabel');
+        var descCust = document.getElementById('desc-custom-instructions'); if (descCust) descCust.textContent = t('customInstructionsDesc');
+        var lblMem = document.getElementById('lbl-user-memory'); if (lblMem) lblMem.textContent = t('memoryLabel');
+        var descMem = document.getElementById('desc-user-memory'); if (descMem) descMem.textContent = t('memoryDesc');
+        if (inputUserMemoryEl) inputUserMemoryEl.placeholder = t('memoryPlaceholder');
+        var lblBack = document.getElementById('lbl-backup-data'); if (lblBack) lblBack.textContent = t('backupLabel');
+        var descBack = document.getElementById('desc-backup-data'); if (descBack) descBack.textContent = t('backupDesc');
+        var btnExp = document.getElementById('btn-export-data'); if (btnExp) btnExp.textContent = t('exportBtn');
+        var btnImp = document.getElementById('btn-import-data'); if (btnImp) btnImp.textContent = t('importBtn');
+        var lblClr = document.getElementById('lbl-clear-chats'); if (lblClr) lblClr.textContent = t('clearChatsLabel');
+        var descClr = document.getElementById('clear-chats-desc'); if (descClr) descClr.textContent = t('clearChatsDesc');
+        var btnClr = document.getElementById('btn-clear-chats'); if (btnClr) btnClr.textContent = t('clearAllBtn');
         var langButtons = document.querySelectorAll('[data-lang-opt]');
         for (var i = 0; i < langButtons.length; i++) {
           langButtons[i].classList.toggle('is-selected', langButtons[i].getAttribute('data-lang-opt') === state.settings.language);
@@ -3873,38 +4012,28 @@
 
       function setLanguage(lang) {
         state.settings.language = lang === 'mk' ? 'mk' : 'en';
-        saveGlobalPrefs(state.settings);
-        syncStateToStorage();
-        applyLanguageUI();
-        renderChatList();
-        renderActiveChat();
+        saveGlobalPrefs(state.settings); syncStateToStorage(); applyLanguageUI(); renderChatList(); renderActiveChat();
       }
 
       function toggleModeMenu(e) {
         if (e && e.stopPropagation) e.stopPropagation();
         if (!modeDropdown || !modeSwitcherWrap) return;
-        var isHidden = modeDropdown.classList.contains('hidden');
-        if (isHidden) {
-          modeDropdown.classList.remove('hidden');
-          modeSwitcherWrap.classList.add('is-open');
+        if (modeDropdown.classList.contains('hidden')) {
+          modeDropdown.classList.remove('hidden'); modeSwitcherWrap.classList.add('is-open');
           if (btnModeSwitcher) btnModeSwitcher.setAttribute('aria-expanded', 'true');
         } else closeModeMenu();
       }
-
       function closeModeMenu() {
         if (!modeDropdown || !modeSwitcherWrap) return;
-        modeDropdown.classList.add('hidden');
-        modeSwitcherWrap.classList.remove('is-open');
+        modeDropdown.classList.add('hidden'); modeSwitcherWrap.classList.remove('is-open');
         if (btnModeSwitcher) btnModeSwitcher.setAttribute('aria-expanded', 'false');
       }
-
       document.addEventListener('click', function (e) {
         if (modeSwitcherWrap && !modeSwitcherWrap.contains(e.target)) closeModeMenu();
       });
 
       function updateModeUI() {
-        var isLearn = state.mode === 'learn';
-        var isBuild = state.mode === 'build';
+        var isLearn = state.mode === 'learn', isBuild = state.mode === 'build';
         if (headerLearnPill) {
           if (isLearn) { headerLearnPill.textContent = t('learnBadge'); headerLearnPill.className = 'mode-trigger-pill'; headerLearnPill.classList.remove('hidden'); }
           else if (isBuild) { headerLearnPill.textContent = t('buildBadge'); headerLearnPill.className = 'mode-trigger-pill is-build'; headerLearnPill.classList.remove('hidden'); }
@@ -3921,8 +4050,7 @@
           else if (isBuild) { learnEmptyBanner.textContent = t('buildBanner'); learnEmptyBanner.className = 'learn-banner is-build'; learnEmptyBanner.classList.remove('hidden'); }
           else learnEmptyBanner.classList.add('hidden');
         }
-        var userName = (state.settings.userName || '').trim();
-        var isMk = state.settings.language === 'mk';
+        var userName = (state.settings.userName || '').trim(), isMk = state.settings.language === 'mk';
         if (emptyTitleEl && emptySubtitleEl) {
           if (isBuild) {
             emptyTitleEl.textContent = userName ? (isMk ? 'Што сакаш да изградиш денес, ' + userName + '?' : 'What would you like to build today, ' + userName + '?') : t('buildEmptyTitle');
@@ -3936,15 +4064,14 @@
           }
         }
         if (chatInputEl) chatInputEl.placeholder = isBuild ? t('buildPlaceholder') : (isLearn ? t('learnPlaceholder') : t('messagePlaceholder'));
+        autoResizeTextarea();
         if (suggestionsGridEl) {
           var cards = suggestionsGridEl.querySelectorAll('.suggestion-card');
           var list = isBuild ? t('suggestionsBuild') : (isLearn ? t('suggestionsLearn') : t('suggestionsStandard'));
           for (var i = 0; i < cards.length && i < list.length; i++) {
             cards[i].setAttribute('data-prompt', list[i].prompt);
-            var titleEl = cards[i].querySelector('.suggestion-card-title');
-            var descEl = cards[i].querySelector('.suggestion-card-desc');
-            if (titleEl) titleEl.textContent = list[i].title;
-            if (descEl) descEl.textContent = list[i].desc;
+            var titleEl = cards[i].querySelector('.suggestion-card-title'); if (titleEl) titleEl.textContent = list[i].title;
+            var descEl = cards[i].querySelector('.suggestion-card-desc'); if (descEl) descEl.textContent = list[i].desc;
           }
         }
       }
@@ -3959,8 +4086,7 @@
         } else if (activeChat && activeChat.messages && activeChat.messages.length > 0) {
           startNewChat(nextMode); return;
         }
-        updateModeUI();
-        triggerNewChatPillGlow();
+        updateModeUI(); triggerNewChatPillGlow();
       }
 
       function getActiveChat() {
@@ -3987,15 +4113,10 @@
       function startNewChat(forcedMode) {
         if (state.isGenerating && state.abortController) state.abortController.abort();
         if (forcedMode === 'standard' || forcedMode === 'learn' || forcedMode === 'build') state.mode = forcedMode;
-        state.activeChatId = null;
-        state.pendingAttachments = [];
-        renderPendingAttachments();
-        renderChatList();
-        renderActiveChat();
-        closeSidebar();
-        triggerNewChatPillGlow();
-        triggerNewChatContentAnimation();
-        updateScrollBottomButton();
+        state.activeChatId = null; state.pendingAttachments = [];
+        renderPendingAttachments(); renderChatList(); renderActiveChat(); closeSidebar();
+        triggerNewChatPillGlow(); triggerNewChatContentAnimation(); updateScrollBottomButton();
+        if (state.settings.autoOpenKeyboard && !isMobileDevice() && chatInputEl) setTimeout(function () { chatInputEl.focus(); }, 60);
       }
 
       function selectChat(id) {
@@ -4004,36 +4125,23 @@
         var chat = getActiveChat();
         if (chat) state.mode = (chat.mode === 'learn' || chat.mode === 'build') ? chat.mode : 'standard';
         state.pendingAttachments = [];
-        renderPendingAttachments();
-        renderChatList();
-        renderActiveChat();
-        closeSidebar();
+        renderPendingAttachments(); renderChatList(); renderActiveChat(); closeSidebar();
       }
 
       function deleteChat(id, e) {
         if (e && e.stopPropagation) e.stopPropagation();
-        var title = '';
+        var title = 'this chat';
         for (var i = 0; i < state.chats.length; i++) if (state.chats[i].id === id) { title = state.chats[i].title || 'this chat'; break; }
         state.pendingDeleteChatId = id;
         if (deleteConfirmText) deleteConfirmText.textContent = 'Are you sure you want to permanently delete "' + title + '"?';
         if (deleteConfirmModal) deleteConfirmModal.classList.remove('hidden');
       }
-
-      function cancelDeleteChat() {
-        state.pendingDeleteChatId = null;
-        if (deleteConfirmModal) deleteConfirmModal.classList.add('hidden');
-      }
-
+      function cancelDeleteChat() { state.pendingDeleteChatId = null; if (deleteConfirmModal) deleteConfirmModal.classList.add('hidden'); }
       function confirmDeleteChat() {
-        var id = state.pendingDeleteChatId;
-        cancelDeleteChat();
-        if (!id) return;
+        var id = state.pendingDeleteChatId; cancelDeleteChat(); if (!id) return;
         state.chats = state.chats.filter(function (c) { return c.id !== id; });
         if (state.activeChatId === id) state.activeChatId = state.chats.length > 0 ? state.chats[0].id : null;
-        syncStateToStorage();
-        renderChatList();
-        renderActiveChat();
-        showToast('Chat deleted');
+        syncStateToStorage(); renderChatList(); renderActiveChat(); showToast('Chat deleted');
       }
 
       function openRenameChat(id, e) {
@@ -4046,22 +4154,13 @@
         if (renameChatModal) renameChatModal.classList.remove('hidden');
         if (renameChatInputEl) setTimeout(function () { renameChatInputEl.focus(); renameChatInputEl.select(); }, 50);
       }
-
-      function cancelRenameChat() {
-        state.pendingRenameChatId = null;
-        if (renameChatModal) renameChatModal.classList.add('hidden');
-      }
-
+      function cancelRenameChat() { state.pendingRenameChatId = null; if (renameChatModal) renameChatModal.classList.add('hidden'); }
       function confirmRenameChat(e) {
         if (e && e.preventDefault) e.preventDefault();
-        var id = state.pendingRenameChatId;
-        var nextTitle = renameChatInputEl ? renameChatInputEl.value.trim() : '';
-        cancelRenameChat();
-        if (!id || !nextTitle) return;
+        var id = state.pendingRenameChatId, nextTitle = renameChatInputEl ? renameChatInputEl.value.trim() : '';
+        cancelRenameChat(); if (!id || !nextTitle) return;
         for (var i = 0; i < state.chats.length; i++) if (state.chats[i].id === id) { state.chats[i].title = nextTitle; state.chats[i].updatedAt = Date.now(); break; }
-        syncStateToStorage();
-        renderChatList();
-        showToast(t('chatRenamedToast'));
+        syncStateToStorage(); renderChatList(); showToast(t('chatRenamedToast'));
       }
 
       if (sidebarSearchInput) {
@@ -4071,7 +4170,6 @@
           renderChatList();
         });
       }
-
       function clearSearch() {
         state.searchQuery = '';
         if (sidebarSearchInput) sidebarSearchInput.value = '';
@@ -4082,98 +4180,75 @@
       function renderChatList() {
         if (!chatListEl) return;
         chatListEl.innerHTML = '';
-        var q = (state.searchQuery || '').trim().toLowerCase();
-        var filtered = [];
+        var q = (state.searchQuery || '').trim().toLowerCase(), filtered = [];
         for (var i = 0; i < state.chats.length; i++) {
           var ch = state.chats[i];
           if (!q) { filtered.push({ chat: ch, snippet: '' }); continue; }
-          var inTitle = (ch.title || '').toLowerCase().indexOf(q) !== -1;
-          var snippet = '';
+          var inTitle = (ch.title || '').toLowerCase().indexOf(q) !== -1, snippet = '';
           if (Array.isArray(ch.messages)) {
             for (var m = 0; m < ch.messages.length; m++) {
-              var txt = ch.messages[m].text || '';
-              var idx = txt.toLowerCase().indexOf(q);
+              var txt = ch.messages[m].text || '', idx = txt.toLowerCase().indexOf(q);
               if (idx !== -1) {
-                var s = Math.max(0, idx - 20);
-                var e = Math.min(txt.length, idx + q.length + 34);
-                snippet = (s > 0 ? '…' : '') + txt.slice(s, e).replace(/\s+/g, ' ') + (e < txt.length ? '…' : '');
-                break;
+                var s = Math.max(0, idx - 20), e = Math.min(txt.length, idx + q.length + 34);
+                snippet = (s > 0 ? '…' : '') + txt.slice(s, e).replace(/\s+/g, ' ') + (e < txt.length ? '…' : ''); break;
               }
             }
           }
           if (inTitle || snippet) filtered.push({ chat: ch, snippet: snippet });
         }
         if (filtered.length === 0) {
-          var emptyEl = document.createElement('div');
-          emptyEl.className = 'chat-list-empty';
+          var emptyEl = document.createElement('div'); emptyEl.className = 'chat-list-empty';
           emptyEl.textContent = q ? t('noMatchingChats') : t('noConversations');
-          chatListEl.appendChild(emptyEl);
-          return;
+          chatListEl.appendChild(emptyEl); return;
         }
-        for (var j = 0; j < filtered.length; j++) {
-          (function (entry) {
-            var ch = entry.chat;
-            var row = document.createElement('div');
-            row.className = 'chat-row' + (ch.id === state.activeChatId ? ' is-active' : '');
-            row.onclick = function () { selectChat(ch.id); };
-            var content = document.createElement('div');
-            content.className = 'chat-row-content';
-            var head = document.createElement('div');
-            head.className = 'chat-row-header';
-            var titleSpan = document.createElement('span');
-            titleSpan.className = 'chat-row-title';
-            titleSpan.textContent = ch.title || t('newChat');
-            head.appendChild(titleSpan);
-            if (ch.mode === 'learn') {
-              var bLearn = document.createElement('span'); bLearn.className = 'learn-badge'; bLearn.textContent = t('learnBadge'); head.appendChild(bLearn);
-            } else if (ch.mode === 'build') {
-              var bBuild = document.createElement('span'); bBuild.className = 'build-badge'; bBuild.textContent = t('buildBadge'); head.appendChild(bBuild);
-            }
-            content.appendChild(head);
-            if (entry.snippet) {
-              var snipEl = document.createElement('div'); snipEl.className = 'chat-row-snippet'; snipEl.textContent = entry.snippet; content.appendChild(snipEl);
-            }
-            var actions = document.createElement('div');
-            actions.className = 'chat-row-actions';
-            var renBtn = document.createElement('button');
-            renBtn.type = 'button'; renBtn.className = 'chat-rename-btn btn-spring hover-elevate';
-            renBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>';
-            renBtn.onclick = function (ev) { openRenameChat(ch.id, ev); };
-            var delBtn = document.createElement('button');
-            delBtn.type = 'button'; delBtn.className = 'chat-del-btn btn-spring hover-danger';
-            delBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
-            delBtn.onclick = function (ev) { deleteChat(ch.id, ev); };
-            actions.appendChild(renBtn); actions.appendChild(delBtn);
-            row.appendChild(content); row.appendChild(actions);
-            chatListEl.appendChild(row);
-          })(filtered[j]);
-        }
+        filtered.forEach(function (entry) {
+          var ch = entry.chat;
+          var row = document.createElement('div');
+          row.className = 'chat-row' + (ch.id === state.activeChatId ? ' is-active' : '');
+          row.onclick = function () { selectChat(ch.id); };
+
+          var content = document.createElement('div'); content.className = 'chat-row-content';
+          var head = document.createElement('div'); head.className = 'chat-row-header';
+          var titleSpan = document.createElement('span'); titleSpan.className = 'chat-row-title'; titleSpan.textContent = ch.title || t('newChat');
+          head.appendChild(titleSpan);
+          if (ch.mode === 'learn') { var bL = document.createElement('span'); bL.className = 'learn-badge'; bL.textContent = t('learnBadge'); head.appendChild(bL); }
+          else if (ch.mode === 'build') { var bB = document.createElement('span'); bB.className = 'build-badge'; bB.textContent = t('buildBadge'); head.appendChild(bB); }
+          content.appendChild(head);
+          if (entry.snippet) { var snip = document.createElement('div'); snip.className = 'chat-row-snippet'; snip.textContent = entry.snippet; content.appendChild(snip); }
+
+          var actions = document.createElement('div'); actions.className = 'chat-row-actions';
+          var renBtn = document.createElement('button'); renBtn.type = 'button'; renBtn.className = 'chat-rename-btn btn-spring hover-elevate'; renBtn.setAttribute('aria-label', t('renameBtnLabel'));
+          renBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>';
+          renBtn.onclick = function (ev) { openRenameChat(ch.id, ev); };
+
+          var delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'chat-del-btn btn-spring hover-danger'; delBtn.setAttribute('aria-label', 'Delete chat');
+          delBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>';
+          delBtn.onclick = function (ev) { deleteChat(ch.id, ev); };
+
+          actions.appendChild(renBtn); actions.appendChild(delBtn);
+          row.appendChild(content); row.appendChild(actions);
+          chatListEl.appendChild(row);
+        });
       }
 
       function updateSendButtonState() {
         if (!btnSendEl) return;
         btnSendEl.classList.remove('hidden');
         if (state.isGenerating) {
-          btnSendEl.disabled = false; iconSendEl.classList.add('hidden'); iconStopEl.classList.remove('hidden'); return;
+          btnSendEl.disabled = false;
+          iconSendEl.classList.add('hidden');
+          iconStopEl.classList.remove('hidden');
+          return;
         }
-        iconSendEl.classList.remove('hidden'); iconStopEl.classList.add('hidden');
+        iconSendEl.classList.remove('hidden');
+        iconStopEl.classList.add('hidden');
         var hasText = chatInputEl && chatInputEl.value.trim().length > 0;
-        var hasAtt = state.pendingAttachments.length > 0;
-        btnSendEl.disabled = !(hasText || hasAtt);
+        btnSendEl.disabled = !(hasText || state.pendingAttachments.length > 0);
       }
 
       function triggerFilePicker() { if (fileInputEl) fileInputEl.click(); }
-
-      function readFileAsDataUrl(file) {
-        return new Promise(function (resolve, reject) {
-          var r = new FileReader(); r.onload = function () { resolve(r.result); }; r.onerror = function () { reject(new Error('Read error')); }; r.readAsDataURL(file);
-        });
-      }
-      function readFileAsText(file) {
-        return new Promise(function (resolve, reject) {
-          var r = new FileReader(); r.onload = function () { resolve(r.result); }; r.onerror = function () { reject(new Error('Read error')); }; r.readAsText(file);
-        });
-      }
+      function readFileAsDataUrl(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('Read error')); }; r.readAsDataURL(file); }); }
+      function readFileAsText(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('Read error')); }; r.readAsText(file); }); }
 
       if (fileInputEl) {
         fileInputEl.addEventListener('change', async function (e) {
@@ -4183,10 +4258,8 @@
             if (f.size > 15 * 1024 * 1024) { showToast('Skipped ' + f.name + ' (over 15 MB)'); continue; }
             try {
               var dataUrl = await readFileAsDataUrl(f);
-              var base64 = dataUrl.split(',')[1] || '';
-              var mime = f.type || 'application/octet-stream';
-              var isImg = mime.indexOf('image/') === 0;
-              var extracted = (!isImg && (mime.indexOf('text/') === 0 || /\.(txt|md|csv|json|js|ts|py|html|css)$/i.test(f.name))) ? await readFileAsText(f) : '';
+              var base64 = dataUrl.split(',')[1] || '', mime = f.type || 'application/octet-stream', isImg = mime.indexOf('image/') === 0, extracted = '';
+              if (!isImg && (mime.indexOf('text/') === 0 || /\.(txt|md|csv|json|js|ts|py|html|css)$/i.test(f.name))) extracted = await readFileAsText(f);
               state.pendingAttachments.push({ id: createId(), name: f.name, mimeType: mime, isImage: isImg, dataUrl: dataUrl, base64: base64, extractedText: extracted ? extracted.slice(0, 60000) : '' });
             } catch (err) { showToast('Could not attach ' + f.name); }
           }
@@ -4199,16 +4272,13 @@
         attachmentsBarEl.innerHTML = '';
         if (state.pendingAttachments.length === 0) { attachmentsBarEl.classList.add('hidden'); return; }
         attachmentsBarEl.classList.remove('hidden');
-        for (var i = 0; i < state.pendingAttachments.length; i++) {
-          (function (att) {
-            var chip = document.createElement('div'); chip.className = 'att-chip';
-            if (att.isImage) { var img = document.createElement('img'); img.src = att.dataUrl; img.alt = att.name; img.className = 'att-chip-thumb'; chip.appendChild(img); }
-            var lbl = document.createElement('span'); lbl.className = 'att-chip-name'; lbl.textContent = att.name; chip.appendChild(lbl);
-            var rem = document.createElement('button'); rem.type = 'button'; rem.className = 'att-chip-remove'; rem.textContent = '×';
-            rem.onclick = function () { state.pendingAttachments = state.pendingAttachments.filter(function (a) { return a.id !== att.id; }); renderPendingAttachments(); updateSendButtonState(); };
-            chip.appendChild(rem); attachmentsBarEl.appendChild(chip);
-          })(state.pendingAttachments[i]);
-        }
+        state.pendingAttachments.forEach(function (att) {
+          var chip = document.createElement('div'); chip.className = 'att-chip';
+          if (att.isImage) { var img = document.createElement('img'); img.src = att.dataUrl; img.alt = att.name; img.className = 'att-chip-thumb'; chip.appendChild(img); }
+          var lbl = document.createElement('span'); lbl.className = 'att-chip-name'; lbl.textContent = att.name; chip.appendChild(lbl);
+          var rem = document.createElement('button'); rem.type = 'button'; rem.className = 'att-chip-remove'; rem.textContent = '×'; rem.onclick = function () { state.pendingAttachments = state.pendingAttachments.filter(function (a) { return a.id !== att.id; }); renderPendingAttachments(); updateSendButtonState(); };
+          chip.appendChild(rem); attachmentsBarEl.appendChild(chip);
+        });
       }
 
       function autoResizeTextarea() {
@@ -4216,195 +4286,12 @@
         chatInputEl.style.height = 'auto';
         var h = Math.min(chatInputEl.scrollHeight, 150);
         chatInputEl.style.height = h + 'px';
-        if (pillBarEl) pillBarEl.classList.toggle('is-multiline', h > 46);
-      }
-
-      function updateScrollBottomButton() {
-        if (!btnScrollBottom || !messagesViewport) return;
-        var hasMessages = document.documentElement.classList.contains('has-active-messages');
-        var typing = document.documentElement.classList.contains('is-typing-message');
-        if (!hasMessages || !state.settings.showScrollArrow || typing) { btnScrollBottom.classList.remove('is-visible'); return; }
-        var dist = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight;
-        btnScrollBottom.classList.toggle('is-visible', messagesViewport.scrollHeight > messagesViewport.clientHeight + 40 && dist > 90);
-      }
-
-      function scrollToBottomSmooth() {
-        if (messagesViewport) messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: 'smooth' });
-      }
-
-      if (messagesViewport) messagesViewport.addEventListener('scroll', updateScrollBottomButton, { passive: true });
-
-      if (chatInputEl) {
-        chatInputEl.addEventListener('input', function () {
-          document.documentElement.classList.add('is-typing-message');
-          autoResizeTextarea(); updateSendButtonState(); updateScrollBottomButton();
-        });
-        chatInputEl.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' && state.settings.enterToSend && !e.shiftKey && !e.isComposing) {
-            e.preventDefault(); if (!btnSendEl.disabled) handleSendOrStop();
-          }
-        });
-        chatInputEl.addEventListener('focus', function () {
-          document.documentElement.classList.add('is-typing-message');
-          updateScrollBottomButton();
-          if (isIphoneDevice()) {
-            window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
-            syncViewportHeight();
-            setTimeout(function () { window.scrollTo(0, 0); syncViewportHeight(); }, 80);
-            setTimeout(function () { window.scrollTo(0, 0); syncViewportHeight(); }, 250);
-          }
-        });
-        chatInputEl.addEventListener('blur', function () {
-          document.documentElement.classList.remove('is-typing-message');
-          updateScrollBottomButton();
-          if (isIphoneDevice()) setTimeout(function () { window.scrollTo(0, 0); syncViewportHeight(); }, 80);
-        });
-      }
-
-      var suggestionCards = document.querySelectorAll('.suggestion-card');
-      for (var sc = 0; sc < suggestionCards.length; sc++) {
-        (function (card) {
-          card.addEventListener('click', function () {
-            var p = card.getAttribute('data-prompt') || '';
-            if (!p || !chatInputEl) return;
-            chatInputEl.value = p; autoResizeTextarea(); updateSendButtonState(); chatInputEl.focus();
-          });
-        })(suggestionCards[sc]);
-      }
-
-      function escapeHtml(str) {
-        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-      }
-
-      function renderInlineMarkdown(text) {
-        return escapeHtml(text)
-          .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
-          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-      }
-
-      function appendCodeBlock(container, lang, codeText) {
-        var wrap = document.createElement('div'); wrap.className = 'code-block-wrap';
-        var header = document.createElement('div'); header.className = 'code-block-header';
-        var langSpan = document.createElement('span'); langSpan.textContent = lang || 'code';
-        var copyBtn = document.createElement('button'); copyBtn.type = 'button'; copyBtn.className = 'copy-code-btn'; copyBtn.textContent = t('copy');
-        copyBtn.onclick = function () { copyTextSafe(codeText); };
-        header.appendChild(langSpan); header.appendChild(copyBtn);
-        var pre = document.createElement('pre'); var code = document.createElement('code'); code.textContent = codeText;
-        pre.appendChild(code); wrap.appendChild(header); wrap.appendChild(pre); container.appendChild(wrap);
-      }
-
-      function appendTextBlocks(container, text) {
-        var lines = text.split('\n'); var listEl = null; var listTag = null;
-        function flushList() { if (listEl) { container.appendChild(listEl); listEl = null; listTag = null; } }
-        for (var i = 0; i < lines.length; i++) {
-          var trimmed = lines[i].trim();
-          if (!trimmed) { flushList(); continue; }
-          var hMatch = trimmed.match(/^(#{1,3})\s+(.*)$/);
-          if (hMatch) { flushList(); var hEl = document.createElement('h' + hMatch[1].length); hEl.innerHTML = renderInlineMarkdown(hMatch[2]); container.appendChild(hEl); continue; }
-          var ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
-          if (ulMatch) { if (listTag !== 'ul') { flushList(); listTag = 'ul'; listEl = document.createElement('ul'); } var li = document.createElement('li'); li.innerHTML = renderInlineMarkdown(ulMatch[1]); listEl.appendChild(li); continue; }
-          var olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
-          if (olMatch) { if (listTag !== 'ol') { flushList(); listTag = 'ol'; listEl = document.createElement('ol'); } var oli = document.createElement('li'); oli.innerHTML = renderInlineMarkdown(olMatch[1]); listEl.appendChild(oli); continue; }
-          flushList(); var p = document.createElement('p'); p.innerHTML = renderInlineMarkdown(trimmed); container.appendChild(p);
-        }
-        flushList();
-      }
-
-      function renderMarkdownSegment(container, segment) {
-        if (!segment || !segment.trim()) return;
-        var codeRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
-        var last = 0; var m;
-        while ((m = codeRegex.exec(segment)) !== null) {
-          if (m.index > last) appendTextBlocks(container, segment.slice(last, m.index));
-          appendCodeBlock(container, m[1] || 'code', m[2]);
-          last = codeRegex.lastIndex;
-        }
-        if (last < segment.length) appendTextBlocks(container, segment.slice(last));
-      }
-
-      function renderQuizBlock(container, jsonStr, msgObj) {
-        var data; try { data = JSON.parse(jsonStr.trim()); } catch (e) { appendCodeBlock(container, 'quiz', jsonStr); return; }
-        if (!data || !Array.isArray(data.questions) || data.questions.length === 0) { appendCodeBlock(container, 'quiz', jsonStr); return; }
-        if (!msgObj.quizAnswers) msgObj.quizAnswers = {};
-        var wrap = document.createElement('div'); wrap.className = 'quiz-card-wrap anim-fade-up';
-        var header = document.createElement('div'); header.className = 'quiz-header-bar';
-        var topic = document.createElement('span'); topic.className = 'quiz-topic-tag'; topic.textContent = data.topic || 'Interactive Quiz';
-        var scoreEl = document.createElement('span'); scoreEl.className = 'quiz-score-pill';
-        function refreshScore() {
-          var right = 0, answered = 0;
-          for (var i = 0; i < data.questions.length; i++) {
-            var ans = msgObj.quizAnswers[i];
-            if (ans !== undefined && ans !== null) { answered++; if (ans === data.questions[i].answerIndex) right++; }
-          }
-          scoreEl.textContent = t('quizScore') + ': ' + right + '/' + data.questions.length + ' (' + answered + '/' + data.questions.length + ')';
-        }
-        refreshScore(); header.appendChild(topic); header.appendChild(scoreEl); wrap.appendChild(header);
-        var letters = ['A', 'B', 'C', 'D'];
-        data.questions.forEach(function (q, qIdx) {
-          var block = document.createElement('div'); block.style.marginBottom = qIdx < data.questions.length - 1 ? '16px' : '0';
-          var qText = document.createElement('div'); qText.className = 'quiz-q-text'; qText.textContent = (qIdx + 1) + '. ' + (q.question || ''); block.appendChild(qText);
-          var opts = document.createElement('div'); opts.className = 'quiz-options'; var fb = document.createElement('div');
-          function drawQuestion() {
-            opts.innerHTML = ''; fb.innerHTML = '';
-            var picked = msgObj.quizAnswers[qIdx]; var hasPicked = picked !== undefined && picked !== null;
-            var correct = typeof q.answerIndex === 'number' ? q.answerIndex : 0;
-            (q.options || []).forEach(function (optText, oIdx) {
-              var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'quiz-opt-btn btn-spring';
-              if (hasPicked) { if (oIdx === correct) btn.classList.add('is-correct'); else if (oIdx === picked) btn.classList.add('is-wrong'); }
-              else btn.classList.add('hover-elevate');
-              var badge = document.createElement('span'); badge.className = 'quiz-opt-letter'; badge.textContent = letters[oIdx] || String(oIdx + 1);
-              var span = document.createElement('span'); span.textContent = optText;
-              btn.appendChild(badge); btn.appendChild(span);
-              btn.onclick = function () { msgObj.quizAnswers[qIdx] = oIdx; syncStateToStorage(); refreshScore(); drawQuestion(); };
-              opts.appendChild(btn);
-            });
-            if (hasPicked) {
-              var ok = picked === correct; var exp = document.createElement('div');
-              exp.className = 'quiz-explanation ' + (ok ? 'is-correct-box' : 'is-wrong-box');
-              exp.innerHTML = '<strong>' + escapeHtml(ok ? t('correctLabel') : t('incorrectLabel')) + '</strong> ' + escapeHtml(q.explanation || '');
-              fb.appendChild(exp);
-            }
-          }
-          drawQuestion(); block.appendChild(opts); block.appendChild(fb); wrap.appendChild(block);
-        });
-        container.appendChild(wrap);
-      }
-
-      function renderFlashcardsBlock(container, jsonStr) {
-        var cards; try { var p = JSON.parse(jsonStr.trim()); cards = Array.isArray(p) ? p : (p && p.cards); } catch (e) { appendCodeBlock(container, 'flashcards', jsonStr); return; }
-        if (!Array.isArray(cards) || cards.length === 0) { appendCodeBlock(container, 'flashcards', jsonStr); return; }
-        var grid = document.createElement('div'); grid.className = 'flashcard-grid anim-fade-up';
-        cards.forEach(function (c) {
-          var flipped = false; var item = document.createElement('button'); item.type = 'button'; item.className = 'flashcard-item btn-spring hover-elevate';
-          var tag = document.createElement('div'); tag.className = 'flashcard-side-tag'; tag.textContent = t('questionSide') + ' · ' + t('flipCardHint');
-          var body = document.createElement('div'); body.className = 'flashcard-body'; body.textContent = c.front || c.term || '';
-          item.appendChild(tag); item.appendChild(body);
-          item.onclick = function () {
-            flipped = !flipped;
-            tag.textContent = (flipped ? t('answerSide') : t('questionSide')) + ' · ' + t('flipCardHint');
-            body.textContent = flipped ? (c.back || c.definition || '') : (c.front || c.term || '');
-          };
-          grid.appendChild(item);
-        });
-        container.appendChild(grid);
-      }
-
-      function openBuildAppPreview(htmlCode, title) {
-        if (!htmlCode) return;
-        var appTitle = title || 'DragonAI Built App';
-        state.activeBuildApp = { html: htmlCode, title: appTitle };
-        if (window.innerWidth >= 900) {
-          appShell.classList.add('has-build-preview');
-          if (buildPaneTitle) buildPaneTitle.textContent = appTitle;
-          if (desktopBuildIframe) desktopBuildIframe.srcdoc = htmlCode;
-          setBuildViewport(state.buildViewport || 'desktop');
-        } else if (mobileBuildModal && mobileBuildIframe) {
-          mobileBuildIframe.srcdoc = htmlCode;
-          mobileBuildModal.classList.remove('hidden');
+        if (pillBarEl) {
+          pillBarEl.classList.toggle('is-multiline', h > 46);
+          var barH = Math.max(52, pillBarEl.offsetHeight || (h + 12));
+          document.documentElement.style.setProperty('--composer-height', barH + 'px');
         }
       }
-
       function closeDesktopBuildPreview() { state.activeBuildApp = null; appShell.classList.remove('has-build-preview'); if (desktopBuildIframe) desktopBuildIframe.srcdoc = 'about:blank'; }
       function closeMobileBuildPreview() { if (mobileBuildModal) mobileBuildModal.classList.add('hidden'); if (mobileBuildIframe) mobileBuildIframe.srcdoc = 'about:blank'; }
       function setBuildViewport(vp) {
@@ -4416,32 +4303,13 @@
       function downloadBuildHtml(htmlCode, title) {
         if (!htmlCode) return;
         var slug = (title || 'dragonai-app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dragonai-app';
-        var blob = new Blob([htmlCode], { type: 'text/html;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
+        var blob = new Blob([htmlCode], { type: 'text/html;charset=utf-8' }), url = URL.createObjectURL(blob);
         var a = document.createElement('a'); a.href = url; a.download = slug + '.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       }
       function copyActiveBuildCode() { if (state.activeBuildApp && state.activeBuildApp.html) copyTextSafe(state.activeBuildApp.html); }
       function downloadActiveBuildApp() { if (state.activeBuildApp && state.activeBuildApp.html) downloadBuildHtml(state.activeBuildApp.html, state.activeBuildApp.title); }
-
-      if (draggableClosePreviewBtn) {
-        var drag = { active: false, moved: false, sx: 0, sy: 0, ox: 0, oy: 0 };
-        draggableClosePreviewBtn.addEventListener('touchstart', function (e) {
-          if (e.touches.length !== 1) return;
-          var r = draggableClosePreviewBtn.getBoundingClientRect();
-          drag.active = true; drag.moved = false; drag.sx = e.touches[0].clientX; drag.sy = e.touches[0].clientY; drag.ox = r.left; drag.oy = r.top;
-          draggableClosePreviewBtn.style.right = 'auto'; draggableClosePreviewBtn.style.left = drag.ox + 'px'; draggableClosePreviewBtn.style.top = drag.oy + 'px';
-        }, { passive: true });
-        draggableClosePreviewBtn.addEventListener('touchmove', function (e) {
-          if (!drag.active || e.touches.length !== 1) return;
-          var dx = e.touches[0].clientX - drag.sx, dy = e.touches[0].clientY - drag.sy;
-          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
-          draggableClosePreviewBtn.style.left = Math.max(8, Math.min(window.innerWidth - 52, drag.ox + dx)) + 'px';
-          draggableClosePreviewBtn.style.top = Math.max(8, Math.min(window.innerHeight - 52, drag.oy + dy)) + 'px';
-        }, { passive: true });
-        draggableClosePreviewBtn.addEventListener('touchend', function () { if (!drag.active) return; drag.active = false; if (!drag.moved) closeMobileBuildPreview(); });
-        draggableClosePreviewBtn.addEventListener('click', function () { if (!drag.moved) closeMobileBuildPreview(); });
-      }
+      if (draggableClosePreviewBtn) draggableClosePreviewBtn.addEventListener('click', closeMobileBuildPreview);
 
       function renderBuildCard(container, htmlCode, appTitle) {
         var card = document.createElement('div'); card.className = 'build-app-card anim-fade-up';
@@ -4449,69 +4317,51 @@
         var title = document.createElement('div'); title.className = 'build-app-title';
         title.innerHTML = '<span class="build-badge">' + escapeHtml(t('buildBadge')) + '</span><span>' + escapeHtml(appTitle) + '</span>';
         var acts = document.createElement('div'); acts.className = 'build-app-actions';
-        var prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'build-action-btn is-primary btn-spring hover-primary'; prevBtn.textContent = t('openPreviewBtn');
-        prevBtn.onclick = function () { openBuildAppPreview(htmlCode, appTitle); };
-        var dlBtn = document.createElement('button'); dlBtn.type = 'button'; dlBtn.className = 'build-action-btn btn-spring hover-elevate'; dlBtn.textContent = t('downloadAppBtn');
-        dlBtn.onclick = function () { downloadBuildHtml(htmlCode, appTitle); };
-        var cpBtn = document.createElement('button'); cpBtn.type = 'button'; cpBtn.className = 'build-action-btn btn-spring hover-elevate'; cpBtn.textContent = t('copyCodeBtn');
-        cpBtn.onclick = function () { copyTextSafe(htmlCode); };
+        var prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'build-action-btn is-primary btn-spring hover-primary'; prevBtn.textContent = t('openPreviewBtn'); prevBtn.onclick = function () { openBuildAppPreview(htmlCode, appTitle); };
+        var dlBtn = document.createElement('button'); dlBtn.type = 'button'; dlBtn.className = 'build-action-btn btn-spring hover-elevate'; dlBtn.textContent = t('downloadAppBtn'); dlBtn.onclick = function () { downloadBuildHtml(htmlCode, appTitle); };
+        var cpBtn = document.createElement('button'); cpBtn.type = 'button'; cpBtn.className = 'build-action-btn btn-spring hover-elevate'; cpBtn.textContent = t('copyCodeBtn'); cpBtn.onclick = function () { copyTextSafe(htmlCode); };
         acts.appendChild(prevBtn); acts.appendChild(dlBtn); acts.appendChild(cpBtn);
         head.appendChild(title); head.appendChild(acts); card.appendChild(head); container.appendChild(card);
       }
 
       function renderMarkdownToElement(container, rawText, msgObj) {
-        container.innerHTML = '';
-        if (!rawText) return;
-        var blockRegex = /```(quiz|flashcards|dragonbuild|html)\s*\n([\s\S]*?)```/gi;
-        var last = 0; var m;
-        while ((m = blockRegex.exec(rawText)) !== null) {
-          var kind = (m[1] || '').toLowerCase();
-          var content = (m[2] || '').trim();
+        container.innerHTML = ''; if (!rawText) return;
+        var re = /```(quiz|flashcards|dragonbuild|html)\s*\n([\s\S]*?)```/gi, last = 0, m;
+        while ((m = re.exec(rawText)) !== null) {
+          var kind = (m[1] || '').toLowerCase(), content = (m[2] || '').trim();
           var isFullHtmlApp = kind === 'dragonbuild' || (kind === 'html' && (state.mode === 'build' || /<!doctype\s+html/i.test(content) || /<html[\s>]/i.test(content)));
           if (m.index > last) renderMarkdownSegment(container, rawText.slice(last, m.index));
           if (kind === 'quiz' && msgObj) renderQuizBlock(container, content, msgObj);
           else if (kind === 'flashcards') renderFlashcardsBlock(container, content);
-          else if (isFullHtmlApp) {
-            var tm = /<title>([^<]+)<\/title>/i.exec(content);
-            renderBuildCard(container, content, tm && tm[1] ? tm[1].trim() : 'DragonAI Built App');
-          } else appendCodeBlock(container, kind, m[2]);
-          last = blockRegex.lastIndex;
+          else if (isFullHtmlApp) { var tm = /<title>([^<]+)<\/title>/i.exec(content); renderBuildCard(container, content, tm && tm[1] ? tm[1].trim() : 'DragonAI Built App'); }
+          else appendCodeBlock(container, kind, m[2]);
+          last = re.lastIndex;
         }
         if (last < rawText.length) renderMarkdownSegment(container, rawText.slice(last));
       }
 
       function renderActiveChat() {
-        var chat = getActiveChat();
-        updateModeUI();
+        var chat = getActiveChat(); updateModeUI();
         if (!chat || !chat.messages || chat.messages.length === 0) {
           document.documentElement.classList.remove('has-active-messages');
-          emptyStateEl.classList.remove('hidden');
-          messagesListEl.classList.add('hidden');
-          messagesListEl.innerHTML = '';
-          triggerNewChatContentAnimation();
-          updateScrollBottomButton();
-          return;
+          emptyStateEl.classList.remove('hidden'); messagesListEl.classList.add('hidden'); messagesListEl.innerHTML = '';
+          triggerNewChatContentAnimation(); updateScrollBottomButton(); return;
         }
         document.documentElement.classList.add('has-active-messages');
-        emptyStateEl.classList.add('hidden');
-        messagesListEl.classList.remove('hidden');
-        messagesListEl.innerHTML = '';
-        for (var i = 0; i < chat.messages.length; i++) appendMessageRowToDOM(chat.messages[i]);
-        updateScrollBottomButton();
+        emptyStateEl.classList.add('hidden'); messagesListEl.classList.remove('hidden'); messagesListEl.innerHTML = '';
+        chat.messages.forEach(appendMessageRowToDOM); updateScrollBottomButton();
       }
 
       function appendMessageRowToDOM(msg) {
-        var row = document.createElement('div');
-        row.className = 'msg-row ' + (msg.role === 'user' ? 'is-user' : 'is-model');
+        var row = document.createElement('div'); row.className = 'msg-row ' + (msg.role === 'user' ? 'is-user' : 'is-model');
         if (msg.role === 'user') {
-          if (msg.attachments && msg.attachments.length > 0) {
-            var attWrap = document.createElement('div'); attWrap.className = 'msg-attachments';
-            for (var i = 0; i < msg.attachments.length; i++) {
-              var a = msg.attachments[i];
-              if (a.isImage && a.dataUrl) { var img = document.createElement('img'); img.src = a.dataUrl; img.alt = a.name; img.className = 'msg-att-img'; attWrap.appendChild(img); }
-              else { var pill = document.createElement('div'); pill.className = 'msg-att-file'; pill.textContent = a.name; attWrap.appendChild(pill); }
-            }
-            row.appendChild(attWrap);
+          if (msg.attachments && msg.attachments.length) {
+            var aw = document.createElement('div'); aw.className = 'msg-attachments';
+            msg.attachments.forEach(function (a) {
+              if (a.isImage && a.dataUrl) { var img = document.createElement('img'); img.src = a.dataUrl; img.alt = a.name; img.className = 'msg-att-img'; aw.appendChild(img); }
+              else { var p = document.createElement('div'); p.className = 'msg-att-file'; p.textContent = a.name; aw.appendChild(p); }
+            });
+            row.appendChild(aw);
           }
           if (msg.text) { var bub = document.createElement('div'); bub.className = 'user-bubble'; bub.textContent = msg.text; row.appendChild(bub); }
         } else {
@@ -4521,13 +4371,11 @@
           row.appendChild(body);
           if (!msg.isStreaming && msg.text) {
             var acts = document.createElement('div'); acts.className = 'model-actions';
-            var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'copy-msg-btn btn-spring hover-elevate'; cp.textContent = t('copy');
-            cp.onclick = function () { copyTextSafe(msg.text); };
+            var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'copy-msg-btn btn-spring hover-elevate'; cp.textContent = t('copy'); cp.onclick = function () { copyTextSafe(msg.text); };
             acts.appendChild(cp); row.appendChild(acts);
           }
         }
-        messagesListEl.appendChild(row);
-        return row;
+        messagesListEl.appendChild(row); return row;
       }
 
       function handleSendOrStop() {
@@ -4537,47 +4385,38 @@
 
       async function sendMessage() {
         if (state.isGenerating) return;
-        var text = chatInputEl ? chatInputEl.value.trim() : '';
-        var atts = state.pendingAttachments.slice();
-        if (!text && atts.length === 0) return;
+        var text = chatInputEl ? chatInputEl.value.trim() : '', atts = state.pendingAttachments.slice();
+        if (!text && !atts.length) return;
         var apiKey = (state.settings.apiKey || '').trim();
         if (!apiKey) { showToast('Please enter your Google Gemini API key first.'); openSettings(); return; }
+
         var chat = getActiveChat();
         if (!chat) {
           var seed = text || (atts[0] ? atts[0].name : t('newChat'));
           chat = { id: createId(), title: seed.length > 44 ? seed.slice(0, 44) + '...' : seed, mode: state.mode, updatedAt: Date.now(), messages: [] };
-          state.chats.unshift(chat);
-          state.activeChatId = chat.id;
+          state.chats.unshift(chat); state.activeChatId = chat.id;
         }
         chat.messages.push({ id: createId(), role: 'user', text: text, attachments: atts });
         chat.updatedAt = Date.now();
         if (chatInputEl) { chatInputEl.value = ''; autoResizeTextarea(); }
-        state.pendingAttachments = [];
-        renderPendingAttachments();
-        syncStateToStorage();
-        renderChatList();
-        renderActiveChat();
+        state.pendingAttachments = []; renderPendingAttachments(); syncStateToStorage(); renderChatList(); renderActiveChat();
 
         var aiMsg = { id: createId(), role: 'model', text: '', isStreaming: true };
         chat.messages.push(aiMsg);
-        var aiRow = appendMessageRowToDOM(aiMsg);
-        var aiBody = aiRow.querySelector('.model-body');
-        state.isGenerating = true;
-        state.abortController = new AbortController();
-        updateSendButtonState();
+        var aiRow = appendMessageRowToDOM(aiMsg), aiBody = aiRow.querySelector('.model-body');
+        state.isGenerating = true; state.abortController = new AbortController(); updateSendButtonState();
 
         var contents = [];
         for (var i = 0; i < chat.messages.length - 1; i++) {
-          var m = chat.messages[i]; var parts = [];
+          var m = chat.messages[i], parts = [];
           if (m.attachments) {
-            for (var k = 0; k < m.attachments.length; k++) {
-              var att = m.attachments[k];
+            m.attachments.forEach(function (att) {
               if (att.extractedText) parts.push({ text: '[Attached File: ' + att.name + ']\n' + att.extractedText });
               else if (att.base64 && att.mimeType && (att.isImage || att.mimeType === 'application/pdf')) parts.push({ inline_data: { mime_type: att.mimeType, data: att.base64 } });
-            }
+            });
           }
           if (m.text) parts.push({ text: m.text });
-          if (parts.length > 0) contents.push({ role: m.role === 'user' ? 'user' : 'model', parts: parts });
+          if (parts.length) contents.push({ role: m.role === 'user' ? 'user' : 'model', parts: parts });
         }
 
         var sysText = chat.mode === 'build'
@@ -4591,28 +4430,29 @@
         if (state.settings.memory) sysText += '\nPersistent user memory:\n' + state.settings.memory;
 
         var payload = { system_instruction: { parts: [{ text: sysText }] }, contents: contents };
+
         async function callGemini(model) {
           return await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, body: JSON.stringify(payload), signal: state.abortController.signal
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify(payload),
+            signal: state.abortController.signal
           });
         }
+
         try {
-          var res = await callGemini('gemini-2.5-flash');
-          if (!res.ok) res = await callGemini('gemini-2.0-flash');
+          var res = await callGemini('gemini-3.8-flash');
+          if (!res.ok) res = await callGemini('gemini-2.5-flash');
           if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
-          var reader = res.body.getReader();
-          var decoder = new TextDecoder('utf-8');
-          var buf = '';
+          var reader = res.body.getReader(), decoder = new TextDecoder('utf-8'), buf = '';
           while (true) {
-            var step = await reader.read();
-            if (step.done) break;
+            var step = await reader.read(); if (step.done) break;
             buf += decoder.decode(step.value, { stream: true });
             var lines = buf.split('\n'); buf = lines.pop();
             for (var l = 0; l < lines.length; l++) {
               var ln = lines[l].trim();
               if (ln.indexOf('data: ') === 0) {
-                var raw = ln.slice(6).trim();
-                if (!raw || raw === '[DONE]') continue;
+                var raw = ln.slice(6).trim(); if (!raw || raw === '[DONE]') continue;
                 try {
                   var parsed = JSON.parse(raw);
                   var piece = parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts && parsed.candidates[0].content.parts[0] && parsed.candidates[0].content.parts[0].text;
@@ -4622,8 +4462,7 @@
             }
           }
         } catch (err) {
-          if (err && err.name === 'AbortError') { if (!aiMsg.text) aiMsg.text = '_Generation stopped._'; }
-          else aiMsg.text = '⚠️ ' + (err && err.message ? err.message : 'Unable to reach Google Gemini API.');
+          aiMsg.text = (err && err.name === 'AbortError') ? (aiMsg.text || '_Generation stopped._') : ('⚠️ ' + (err && err.message ? err.message : 'Unable to reach Google Gemini API.'));
         } finally {
           aiMsg.isStreaming = false; state.isGenerating = false; state.abortController = null;
           chat.updatedAt = Date.now(); syncStateToStorage(); renderActiveChat(); renderChatList(); updateSendButtonState();
@@ -4645,11 +4484,19 @@
         if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
         if (inputSystemPromptEl) inputSystemPromptEl.value = state.settings.systemPrompt || '';
         if (inputUserMemoryEl) inputUserMemoryEl.value = state.settings.memory || '';
-        applyLanguageUI();
-        applyTheme();
+        var iconX = document.getElementById('icon-close-settings-x');
+        var iconCheck = document.getElementById('icon-close-settings-check');
+        if (iconX && iconCheck) {
+          var iphone = isIphoneDevice();
+          iconX.classList.toggle('hidden', iphone);
+          iconCheck.classList.toggle('hidden', !iphone);
+        }
+        applyLanguageUI(); applyTheme();
         if (settingsModal) {
           settingsModal.classList.remove('is-closing');
           settingsModal.classList.remove('hidden');
+          var bodyEl = settingsModal.querySelector('.modal-body');
+          if (bodyEl) bodyEl.scrollTop = 0;
         }
       }
 
@@ -4658,20 +4505,22 @@
         if (inputUserNameEl) state.settings.userName = inputUserNameEl.value.trim();
         if (inputSystemPromptEl) state.settings.systemPrompt = inputSystemPromptEl.value.trim();
         if (inputUserMemoryEl) state.settings.memory = inputUserMemoryEl.value.trim();
-        saveGlobalPrefs(state.settings);
-        syncStateToStorage();
-        updateModeUI();
-        updateScrollBottomButton();
-        if (settingsModal) {
-          if (isIphoneDevice()) {
-            settingsModal.classList.add('is-closing');
-            setTimeout(function () {
-              settingsModal.classList.add('hidden');
-              settingsModal.classList.remove('is-closing');
-            }, 180);
-          } else {
-            settingsModal.classList.add('hidden');
+        saveGlobalPrefs(state.settings); syncStateToStorage(); updateModeUI(); updateScrollBottomButton();
+        if (!settingsModal) return;
+        if (isIphoneDevice()) {
+          settingsModal.classList.add('is-closing');
+          if (appShell) {
+            appShell.classList.remove('is-revealing');
+            void appShell.offsetWidth;
+            appShell.classList.add('is-revealing');
           }
+          setTimeout(function () {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('is-closing');
+            if (appShell) appShell.classList.remove('is-revealing');
+          }, 260);
+        } else {
+          settingsModal.classList.add('hidden');
         }
       }
 
@@ -4682,12 +4531,10 @@
 
       function exportAccountData() {
         var blob = new Blob([JSON.stringify({ app: 'DragonAI', settings: state.settings, chats: state.chats }, null, 2)], { type: 'application/json' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a'); a.href = url; a.download = 'dragonai-backup.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        showToast('Data exported');
+        var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'dragonai-backup.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Data exported');
       }
-
       function triggerImportData() { if (importDataInputEl) { importDataInputEl.value = ''; importDataInputEl.click(); } }
       if (importDataInputEl) {
         importDataInputEl.addEventListener('change', async function (e) {
@@ -4720,6 +4567,8 @@
         state.chats = []; state.activeChatId = null; syncStateToStorage(); cancelClearAllChats(); closeSettings(); renderChatList(); renderActiveChat(); showToast('All chats cleared');
       }
 
+      // iPhone viewport & keyboard sync (ignores sidebar search input so message bar never jumps)
+      var iphoneKeyboardWasOpen = false, iphonePreKeyboardScrollTop = 0, iphoneWasAtBottom = false;
       function measureBottomSafeAreaPx() {
         var probe = document.getElementById('safe-area-probe');
         var envPx = probe ? probe.getBoundingClientRect().height : 0;
@@ -4727,12 +4576,10 @@
         if (isIphoneDevice() && isStandalonePwa() && window.screen && window.screen.height >= 812) return 34;
         return 0;
       }
-
       function updateIphoneSafeAreaState() {
         if (!isIphoneDevice()) {
           document.documentElement.classList.remove('iphone-safearea-active');
-          document.documentElement.style.removeProperty('--iphone-safe-bottom-px');
-          return;
+          document.documentElement.style.removeProperty('--iphone-safe-bottom-px'); return;
         }
         var safePx = measureBottomSafeAreaPx();
         if (safePx > 0) {
@@ -4743,97 +4590,96 @@
           document.documentElement.style.removeProperty('--iphone-safe-bottom-px');
         }
       }
-
       function syncViewportHeight() {
         updateIphoneSafeAreaState();
         var vv = window.visualViewport;
-        if (isIphoneDevice()) {
-          var fullH = window.innerHeight;
-          document.documentElement.style.height = fullH + 'px';
-          document.body.style.height = fullH + 'px';
-          window.scrollTo(0, 0);
-          var kb = vv ? Math.max(0, fullH - vv.height - vv.offsetTop) : 0;
-          var isFocused = document.activeElement === chatInputEl;
-          var open = isFocused || kb > 90;
-          var effectiveKb = open ? (kb > 90 ? kb : 0) : 0;
-          document.documentElement.classList.toggle('iphone-keyboard-open', open);
-          document.documentElement.style.setProperty('--iphone-kb-offset', effectiveKb + 'px');
-          if (composerDockEl) {
-            composerDockEl.style.bottom = effectiveKb + 'px';
-            composerDockEl.style.transform = '';
+        if (isIphoneDevice() && vv) {
+          var isSearchFocused = sidebarSearchInput && document.activeElement === sidebarSearchInput;
+          var isChatInputFocused = chatInputEl && document.activeElement === chatInputEl;
+          if (isSearchFocused) {
+            document.documentElement.classList.remove('iphone-keyboard-open');
+            document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
+            if (composerDockEl) composerDockEl.style.bottom = '0px';
+            return;
           }
-          if (open && !document.documentElement.classList.contains('has-active-messages') && messagesViewport) {
-            messagesViewport.scrollTop = 0;
+          var layoutH = window.innerHeight, kbOffset = Math.max(0, Math.round(layoutH - (vv.height + vv.offsetTop)));
+          var kbOpen = isChatInputFocused || kbOffset > 80;
+          if (kbOpen) {
+            if (!iphoneKeyboardWasOpen && messagesViewport) {
+              iphonePreKeyboardScrollTop = messagesViewport.scrollTop;
+              iphoneWasAtBottom = (messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight) < 80;
+            }
+            iphoneKeyboardWasOpen = true;
+            window.scrollTo(0, 0);
+            document.documentElement.classList.add('iphone-keyboard-open');
+            document.documentElement.style.setProperty('--iphone-kb-offset', kbOffset + 'px');
+            if (composerDockEl) composerDockEl.style.bottom = kbOffset + 'px';
+            if (messagesViewport && iphoneWasAtBottom) messagesViewport.scrollTop = messagesViewport.scrollHeight;
+          } else {
+            document.documentElement.classList.remove('iphone-keyboard-open');
+            document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
+            if (composerDockEl) composerDockEl.style.bottom = '0px';
+            if (iphoneKeyboardWasOpen) {
+              iphoneKeyboardWasOpen = false;
+              if (messagesViewport) messagesViewport.scrollTop = iphoneWasAtBottom ? messagesViewport.scrollHeight : iphonePreKeyboardScrollTop;
+            }
           }
-          return;
         }
-        var h = vv ? vv.height : window.innerHeight;
-        document.documentElement.style.height = h + 'px';
-        document.body.style.height = h + 'px';
       }
-
-      window.addEventListener('scroll', function () {
-        if (isIphoneDevice() && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0);
-      }, { passive: true });
-      window.addEventListener('resize', syncViewportHeight);
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeight);
         window.visualViewport.addEventListener('scroll', syncViewportHeight);
       }
+      window.addEventListener('resize', syncViewportHeight);
 
+      // Expose global API
       window.DragonApp = {
-        continueFromWelcome: continueFromWelcome,
-        installFromSetupScreen: installFromSetupScreen,
-        skipMobileInstallStep: skipMobileInstallStep,
-        saveInitialApiKey: saveInitialApiKey,
-        pasteSetupApiKey: pasteSetupApiKey,
-        saveInitialUserName: saveInitialUserName,
-        skipInitialUserName: skipInitialUserName,
-        cycleTheme: cycleTheme,
-        setTheme: setTheme,
-        setLanguage: setLanguage,
-        toggleSidebar: toggleSidebar,
-        openSidebar: openSidebar,
-        closeSidebar: closeSidebar,
-        toggleModeMenu: toggleModeMenu,
-        selectMode: selectMode,
-        startNewChat: startNewChat,
-        clearSearch: clearSearch,
-        triggerFilePicker: triggerFilePicker,
-        handleSendOrStop: handleSendOrStop,
-        openSettings: openSettings,
-        closeSettings: closeSettings,
-        toggleEnterToSend: toggleEnterToSend,
-        toggleScrollArrow: toggleScrollArrow,
-        toggleAutoKeyboard: toggleAutoKeyboard,
-        toggleKeyVisibility: toggleKeyVisibility,
-        exportAccountData: exportAccountData,
-        triggerImportData: triggerImportData,
-        clearAllChats: clearAllChats,
-        cancelClearAllChats: cancelClearAllChats,
-        confirmClearAllChats: confirmClearAllChats,
-        cancelDeleteChat: cancelDeleteChat,
-        confirmDeleteChat: confirmDeleteChat,
-        openRenameChat: openRenameChat,
-        cancelRenameChat: cancelRenameChat,
-        confirmRenameChat: confirmRenameChat,
+        cycleTheme: cycleTheme, setTheme: setTheme, setLanguage: setLanguage,
+        continueFromWelcome: continueFromWelcome, saveInitialApiKey: saveInitialApiKey,
+        pasteSetupApiKey: pasteSetupApiKey, saveInitialUserName: saveInitialUserName,
+        skipInitialUserName: skipInitialUserName, installFromSetupScreen: installFromSetupScreen,
+        skipMobileInstallStep: skipMobileInstallStep, triggerPwaInstall: triggerPwaInstall,
+        toggleSidebar: toggleSidebar, openSidebar: openSidebar, closeSidebar: closeSidebar,
+        clearSearch: clearSearch, startNewChat: startNewChat, selectChat: selectChat,
+        deleteChat: deleteChat, cancelDeleteChat: cancelDeleteChat, confirmDeleteChat: confirmDeleteChat,
+        openRenameChat: openRenameChat, cancelRenameChat: cancelRenameChat, confirmRenameChat: confirmRenameChat,
+        toggleModeMenu: toggleModeMenu, selectMode: selectMode,
+        triggerFilePicker: triggerFilePicker, handleSendOrStop: handleSendOrStop,
         scrollToBottomSmooth: scrollToBottomSmooth,
-        openBuildAppPreview: openBuildAppPreview,
-        closeDesktopBuildPreview: closeDesktopBuildPreview,
-        closeMobileBuildPreview: closeMobileBuildPreview,
-        setBuildViewport: setBuildViewport,
-        copyActiveBuildCode: copyActiveBuildCode,
-        downloadActiveBuildApp: downloadActiveBuildApp,
-        triggerPwaInstall: triggerPwaInstall
+        openSettings: openSettings, closeSettings: closeSettings,
+        toggleEnterToSend: toggleEnterToSend, toggleScrollArrow: toggleScrollArrow,
+        toggleAutoKeyboard: toggleAutoKeyboard, toggleKeyVisibility: toggleKeyVisibility,
+        exportAccountData: exportAccountData, triggerImportData: triggerImportData,
+        clearAllChats: clearAllChats, cancelClearAllChats: cancelClearAllChats, confirmClearAllChats: confirmClearAllChats,
+        openBuildAppPreview: openBuildAppPreview, closeDesktopBuildPreview: closeDesktopBuildPreview,
+        closeMobileBuildPreview: closeMobileBuildPreview, setBuildViewport: setBuildViewport,
+        copyActiveBuildCode: copyActiveBuildCode, downloadActiveBuildApp: downloadActiveBuildApp
       };
 
+      // Boot app
       applyTheme();
+      applyLanguageUI();
+      updateSetupSaveButtonState();
       syncViewportHeight();
+      setupOfflineSupport();
+      updateScreenVisibility();
+      if (!appShell.classList.contains('hidden')) {
+        renderChatList();
+        renderActiveChat();
+        if (window.innerWidth >= 1024) appShell.classList.add('desktop-sidebar-open');
+      }
+      updateSendButtonState();
 
-      if ((state.settings.apiKey || '').trim() && (state.completedNameSetup || (state.settings.userName || '').trim())) {
-        enterWorkspace();
-      } else {
-        updateScreenVisibility();
+      // Dismiss Android black "DragonAI" splash screen cleanly
+      if (/Android/i.test(navigator.userAgent || '')) {
+        var splashEl = document.getElementById('android-splash-screen');
+        if (splashEl) {
+          splashEl.classList.add('is-visible');
+          setTimeout(function () {
+            splashEl.classList.add('is-hiding');
+            setTimeout(function () { splashEl.classList.remove('is-visible', 'is-hiding'); }, 300);
+          }, 550);
+        }
       }
     })();
   </script>
