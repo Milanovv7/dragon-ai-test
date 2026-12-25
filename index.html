@@ -3290,6 +3290,10 @@
         return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
       }
 
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
       var initialStore = loadOrMigrateLocalStore();
       var globalPrefs = loadGlobalPrefs();
       var initSettings = initialStore.settings || globalPrefs;
@@ -4292,6 +4296,55 @@
           document.documentElement.style.setProperty('--composer-height', barH + 'px');
         }
       }
+
+      function updateScrollBottomButton() {
+        if (!btnScrollBottom || !messagesViewport) return;
+        if (!state.settings.showScrollArrow) { btnScrollBottom.classList.remove('is-visible'); return; }
+        var dist = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight;
+        btnScrollBottom.classList.toggle('is-visible', dist > 120);
+      }
+
+      function scrollToBottomSmooth() {
+        if (messagesViewport) messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: 'smooth' });
+      }
+
+      if (messagesViewport) messagesViewport.addEventListener('scroll', updateScrollBottomButton, { passive: true });
+      if (chatInputEl) {
+        chatInputEl.addEventListener('input', function () {
+          autoResizeTextarea();
+          updateSendButtonState();
+          document.documentElement.classList.toggle('is-typing-message', chatInputEl.value.trim().length > 0);
+        });
+        chatInputEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && !e.shiftKey && state.settings.enterToSend && !isMobileDevice()) {
+            e.preventDefault();
+            sendMessage();
+          }
+        });
+      }
+      if (suggestionsGridEl) {
+        suggestionsGridEl.addEventListener('click', function (e) {
+          var card = e.target.closest('.suggestion-card');
+          if (!card || !chatInputEl) return;
+          chatInputEl.value = card.getAttribute('data-prompt') || '';
+          autoResizeTextarea();
+          updateSendButtonState();
+          chatInputEl.focus();
+        });
+      }
+
+      function openBuildAppPreview(htmlCode, title) {
+        state.activeBuildApp = { html: htmlCode, title: title || 'DragonAI Built App' };
+        if (window.innerWidth >= 900) {
+          if (buildPaneTitle) buildPaneTitle.textContent = state.activeBuildApp.title;
+          if (desktopBuildIframe) desktopBuildIframe.srcdoc = htmlCode;
+          appShell.classList.add('has-build-preview');
+        } else {
+          if (mobileBuildIframe) mobileBuildIframe.srcdoc = htmlCode;
+          if (mobileBuildModal) mobileBuildModal.classList.remove('hidden');
+        }
+      }
+
       function closeDesktopBuildPreview() { state.activeBuildApp = null; appShell.classList.remove('has-build-preview'); if (desktopBuildIframe) desktopBuildIframe.srcdoc = 'about:blank'; }
       function closeMobileBuildPreview() { if (mobileBuildModal) mobileBuildModal.classList.add('hidden'); if (mobileBuildIframe) mobileBuildIframe.srcdoc = 'about:blank'; }
       function setBuildViewport(vp) {
@@ -4322,6 +4375,131 @@
         var cpBtn = document.createElement('button'); cpBtn.type = 'button'; cpBtn.className = 'build-action-btn btn-spring hover-elevate'; cpBtn.textContent = t('copyCodeBtn'); cpBtn.onclick = function () { copyTextSafe(htmlCode); };
         acts.appendChild(prevBtn); acts.appendChild(dlBtn); acts.appendChild(cpBtn);
         head.appendChild(title); head.appendChild(acts); card.appendChild(head); container.appendChild(card);
+      }
+
+      function formatInlineMarkdown(text) {
+        var html = escapeHtml(text);
+        html = html.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        return html;
+      }
+
+      function appendCodeBlock(container, lang, code) {
+        var wrap = document.createElement('div'); wrap.className = 'code-block-wrap';
+        var head = document.createElement('div'); head.className = 'code-block-header';
+        var lSpan = document.createElement('span'); lSpan.textContent = lang || 'code';
+        var cpBtn = document.createElement('button'); cpBtn.type = 'button'; cpBtn.className = 'copy-code-btn'; cpBtn.textContent = t('copy');
+        cpBtn.onclick = function () { copyTextSafe(code); };
+        head.appendChild(lSpan); head.appendChild(cpBtn);
+        var pre = document.createElement('pre'); var codeEl = document.createElement('code');
+        codeEl.textContent = code.replace(/\n$/, '');
+        pre.appendChild(codeEl); wrap.appendChild(head); wrap.appendChild(pre);
+        container.appendChild(wrap);
+      }
+
+      function renderMarkdownSegment(container, text) {
+        var codeRe = /```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g, last = 0, m;
+        while ((m = codeRe.exec(text)) !== null) {
+          if (m.index > last) renderPlainMarkdownBlock(container, text.slice(last, m.index));
+          appendCodeBlock(container, m[1], m[2]);
+          last = codeRe.lastIndex;
+        }
+        if (last < text.length) renderPlainMarkdownBlock(container, text.slice(last));
+      }
+
+      function renderPlainMarkdownBlock(container, text) {
+        var blocks = text.split(/\n{2,}/);
+        blocks.forEach(function (raw) {
+          var b = raw.trim(); if (!b) return;
+          if (/^###\s+/.test(b)) { var h3 = document.createElement('h3'); h3.innerHTML = formatInlineMarkdown(b.replace(/^###\s+/, '')); container.appendChild(h3); return; }
+          if (/^##\s+/.test(b)) { var h2 = document.createElement('h2'); h2.innerHTML = formatInlineMarkdown(b.replace(/^##\s+/, '')); container.appendChild(h2); return; }
+          if (/^#\s+/.test(b)) { var h1 = document.createElement('h1'); h1.innerHTML = formatInlineMarkdown(b.replace(/^#\s+/, '')); container.appendChild(h1); return; }
+          var lines = b.split('\n');
+          if (lines.every(function (l) { return /^[-*]\s+/.test(l.trim()); })) {
+            var ul = document.createElement('ul');
+            lines.forEach(function (l) { var li = document.createElement('li'); li.innerHTML = formatInlineMarkdown(l.trim().replace(/^[-*]\s+/, '')); ul.appendChild(li); });
+            container.appendChild(ul); return;
+          }
+          if (lines.every(function (l) { return /^\d+\.\s+/.test(l.trim()); })) {
+            var ol = document.createElement('ol');
+            lines.forEach(function (l) { var li = document.createElement('li'); li.innerHTML = formatInlineMarkdown(l.trim().replace(/^\d+\.\s+/, '')); ol.appendChild(li); });
+            container.appendChild(ol); return;
+          }
+          var p = document.createElement('p'); p.innerHTML = formatInlineMarkdown(b).replace(/\n/g, '<br>'); container.appendChild(p);
+        });
+      }
+
+      function renderQuizBlock(container, jsonStr, msgObj) {
+        try {
+          var data = JSON.parse(jsonStr);
+          if (!data || !Array.isArray(data.questions)) { appendCodeBlock(container, 'json', jsonStr); return; }
+          if (!msgObj.quizState) msgObj.quizState = { answers: {} };
+          var wrap = document.createElement('div'); wrap.className = 'quiz-card-wrap';
+          var header = document.createElement('div'); header.className = 'quiz-header-bar';
+          var tag = document.createElement('span'); tag.className = 'quiz-topic-tag'; tag.textContent = data.topic || 'Quiz';
+          var scorePill = document.createElement('span'); scorePill.className = 'quiz-score-pill';
+          function updateScore() {
+            var ok = 0;
+            data.questions.forEach(function (q, idx) { if (msgObj.quizState.answers[idx] === q.answerIndex) ok++; });
+            scorePill.textContent = t('quizScore') + ': ' + ok + '/' + data.questions.length;
+          }
+          updateScore();
+          header.appendChild(tag); header.appendChild(scorePill); wrap.appendChild(header);
+          data.questions.forEach(function (q, qi) {
+            var qb = document.createElement('div'); qb.style.marginBottom = '16px';
+            var qt = document.createElement('div'); qt.className = 'quiz-q-text'; qt.textContent = (qi + 1) + '. ' + (q.question || ''); qb.appendChild(qt);
+            var opts = document.createElement('div'); opts.className = 'quiz-options';
+            var exp = document.createElement('div'); exp.className = 'quiz-explanation hidden';
+            (q.options || []).forEach(function (opt, oi) {
+              var ob = document.createElement('button'); ob.type = 'button'; ob.className = 'quiz-opt-btn';
+              ob.innerHTML = '<span class="quiz-opt-letter">' + String.fromCharCode(65 + oi) + '</span><span>' + escapeHtml(opt) + '</span>';
+              function applyState() {
+                var chosen = msgObj.quizState.answers[qi]; if (chosen === undefined) return;
+                ob.classList.toggle('is-correct', oi === q.answerIndex);
+                ob.classList.toggle('is-wrong', chosen === oi && oi !== q.answerIndex);
+                exp.classList.remove('hidden');
+                exp.className = 'quiz-explanation ' + (chosen === q.answerIndex ? 'is-correct-box' : 'is-wrong-box');
+                exp.textContent = (chosen === q.answerIndex ? t('correctLabel') + ' ' : t('incorrectLabel') + ' ') + (q.explanation || '');
+              }
+              ob.onclick = function () {
+                if (msgObj.quizState.answers[qi] !== undefined) return;
+                msgObj.quizState.answers[qi] = oi; syncStateToStorage(); updateScore();
+                opts.querySelectorAll('.quiz-opt-btn').forEach(function (b, idx) {
+                  b.classList.toggle('is-correct', idx === q.answerIndex);
+                  b.classList.toggle('is-wrong', oi === idx && idx !== q.answerIndex);
+                });
+                applyState();
+              };
+              applyState(); opts.appendChild(ob);
+            });
+            qb.appendChild(opts); qb.appendChild(exp); wrap.appendChild(qb);
+          });
+          container.appendChild(wrap);
+        } catch (e) { appendCodeBlock(container, 'json', jsonStr); }
+      }
+
+      function renderFlashcardsBlock(container, jsonStr) {
+        try {
+          var cards = JSON.parse(jsonStr);
+          if (!Array.isArray(cards)) { appendCodeBlock(container, 'json', jsonStr); return; }
+          var grid = document.createElement('div'); grid.className = 'flashcard-grid';
+          cards.forEach(function (c) {
+            var flipped = false;
+            var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'flashcard-item btn-spring';
+            var side = document.createElement('div'); side.className = 'flashcard-side-tag'; side.textContent = t('questionSide');
+            var body = document.createElement('div'); body.className = 'flashcard-body'; body.textContent = c.front || '';
+            var hint = document.createElement('div'); hint.style.cssText = 'font-size:11px;color:var(--text-muted);'; hint.textContent = t('flipCardHint');
+            btn.appendChild(side); btn.appendChild(body); btn.appendChild(hint);
+            btn.onclick = function () {
+              flipped = !flipped;
+              side.textContent = flipped ? t('answerSide') : t('questionSide');
+              body.textContent = flipped ? (c.back || '') : (c.front || '');
+            };
+            grid.appendChild(btn);
+          });
+          container.appendChild(grid);
+        } catch (e) { appendCodeBlock(container, 'json', jsonStr); }
       }
 
       function renderMarkdownToElement(container, rawText, msgObj) {
@@ -4398,7 +4576,7 @@
         }
         chat.messages.push({ id: createId(), role: 'user', text: text, attachments: atts });
         chat.updatedAt = Date.now();
-        if (chatInputEl) { chatInputEl.value = ''; autoResizeTextarea(); }
+        if (chatInputEl) { chatInputEl.value = ''; autoResizeTextarea(); document.documentElement.classList.remove('is-typing-message'); }
         state.pendingAttachments = []; renderPendingAttachments(); syncStateToStorage(); renderChatList(); renderActiveChat();
 
         var aiMsg = { id: createId(), role: 'model', text: '', isStreaming: true };
