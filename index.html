@@ -4790,10 +4790,26 @@
       }
 
       // iPhone viewport & keyboard offset helper
+      function syncIphoneSafeArea() {
+        var root = document.documentElement;
+        if (!isIphoneDevice()) return;
+        var probe = document.getElementById('safe-area-probe');
+        var safeBottom = probe ? Math.round(probe.getBoundingClientRect().height || 0) : 0;
+        if (safeBottom > 0) {
+          root.classList.add('iphone-safearea-active');
+          root.style.setProperty('--iphone-safe-bottom-px', safeBottom + 'px');
+        } else {
+          root.classList.remove('iphone-safearea-active');
+          root.style.removeProperty('--iphone-safe-bottom-px');
+        }
+      }
+
       function syncViewportHeight() {
         var root = document.documentElement;
         var vv = window.visualViewport;
-        if (!isIphoneDevice() || !vv) return;
+        if (!isIphoneDevice()) return;
+        syncIphoneSafeArea();
+        if (!vv) return;
         var kbOffset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
         var isKbOpen = kbOffset > 80;
         root.classList.toggle('iphone-keyboard-open', isKbOpen);
@@ -4807,11 +4823,19 @@
         if (isKbOpen && isSetupInput) {
           root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbOffset * 0.6)) + 'px');
         }
+        if (isKbOpen && activeEl === chatInputEl && (window.scrollY !== 0 || document.documentElement.scrollTop !== 0)) {
+          window.scrollTo(0, 0);
+        }
       }
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeight);
         window.visualViewport.addEventListener('scroll', syncViewportHeight);
       }
+      window.addEventListener('resize', syncIphoneSafeArea);
+      window.addEventListener('orientationchange', function () {
+        setTimeout(syncViewportHeight, 120);
+      });
+      syncIphoneSafeArea();
 
       // Expose global API
       window.DragonApp = {
