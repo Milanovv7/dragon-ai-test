@@ -1550,10 +1550,10 @@
     }
 
     html.iphone-keyboard-open .composer-dock {
-      position: absolute;
+      position: fixed;
       left: 0;
       right: 0;
-      bottom: 0;
+      bottom: var(--iphone-kb-offset, 0px);
       padding-left: var(--iphone-safe-bottom-px, 14px);
       padding-right: var(--iphone-safe-bottom-px, 14px);
       padding-bottom: 12px;
@@ -1566,11 +1566,10 @@
     }
 
     html.iphone-keyboard-open .scroll-to-bottom-btn {
-      bottom: calc(var(--composer-height, 74px) + 12px);
-    }
-
-    html.iphone-keyboard-open .scroll-to-bottom-btn {
-      bottom: calc(82px + var(--iphone-kb-offset, 0px));
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+      transform: translateX(-50%) translateY(14px) scale(0.88) !important;
     }
 
     html.is-typing-message .scroll-to-bottom-btn,
@@ -2465,9 +2464,6 @@
     /* Keep scroll-to-bottom button spaced consistently above expanded composer */
     .scroll-to-bottom-btn {
       bottom: calc(var(--composer-height, 74px) + 12px + var(--safe-bottom));
-    }
-    html.iphone-keyboard-open .scroll-to-bottom-btn {
-      bottom: calc(var(--composer-height, 74px) + 12px + var(--iphone-kb-offset, 0px));
     }
 
     /* Smooth fade-in of app elements when closing iPhone Settings */
