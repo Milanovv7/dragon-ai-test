@@ -1542,12 +1542,19 @@
       padding-right: var(--iphone-safe-bottom-px, var(--safe-bottom));
     }
 
-    /* When typing on iPhone, keep composer dock transparent (no black bar behind keyboard/message bar) */
+    /* When typing on iPhone, keep composer dock transparent (no dim/gradient behind message bar),
+       keep the same horizontal safe-area length, and pin it directly above the keyboard */
     html.iphone-keyboard-open .composer-dock {
-      padding-left: 14px;
-      padding-right: 14px;
+      position: fixed;
+      left: 0;
+      right: 0;
+      padding-left: var(--iphone-safe-bottom-px, 14px);
+      padding-right: var(--iphone-safe-bottom-px, 14px);
       padding-bottom: 12px;
       background: transparent !important;
+      background-image: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
 
     html.iphone-keyboard-open .scroll-to-bottom-btn {
@@ -3932,6 +3939,9 @@
         } catch (e) {}
       }
       function openSidebar(hapticStyle) {
+        if (chatInputEl && document.activeElement === chatInputEl) {
+          chatInputEl.blur();
+        }
         if (isDesktop()) appShell.classList.add('desktop-sidebar-open');
         else {
           var wasOpen = sidebar.classList.contains('is-open');
@@ -4823,8 +4833,12 @@
         if (isKbOpen && isSetupInput) {
           root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbOffset * 0.6)) + 'px');
         }
-        if (isKbOpen && activeEl === chatInputEl && (window.scrollY !== 0 || document.documentElement.scrollTop !== 0)) {
-          window.scrollTo(0, 0);
+        if (isKbOpen && activeEl === chatInputEl) {
+          if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+          }
         }
       }
       if (window.visualViewport) {
