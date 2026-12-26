@@ -1544,10 +1544,16 @@
 
     /* When typing on iPhone, keep composer dock transparent (no dim/gradient behind message bar),
        keep the same horizontal safe-area length, and pin it directly above the keyboard */
+    html.iphone-keyboard-open .app-shell {
+      height: var(--iphone-vv-height, 100%);
+      top: var(--iphone-vv-top, 0px);
+    }
+
     html.iphone-keyboard-open .composer-dock {
       position: fixed;
       left: 0;
       right: 0;
+      bottom: 0;
       padding-left: var(--iphone-safe-bottom-px, 14px);
       padding-right: var(--iphone-safe-bottom-px, 14px);
       padding-bottom: 12px;
@@ -1555,6 +1561,8 @@
       background-image: none !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
+      transition: padding-left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                  padding-right 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     html.iphone-keyboard-open .scroll-to-bottom-btn {
@@ -4820,20 +4828,24 @@
         if (!isIphoneDevice()) return;
         syncIphoneSafeArea();
         if (!vv) return;
-        var kbOffset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-        var isKbOpen = kbOffset > 80;
-        root.classList.toggle('iphone-keyboard-open', isKbOpen);
-        root.style.setProperty('--iphone-kb-offset', isKbOpen ? (kbOffset + 'px') : '0px');
-        if (composerDockEl) {
-          composerDockEl.style.bottom = isKbOpen ? (kbOffset + 'px') : '';
-        }
         var activeEl = document.activeElement;
+        var isChatInput = activeEl === chatInputEl;
         var isSetupInput = activeEl === setupGeminiKeyInput;
+        var kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height));
+        var isKbOpen = kbHeight > 80 || (isChatInput && vv.offsetTop > 0);
+        var kbOffset = isKbOpen ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+        root.classList.toggle('iphone-keyboard-open', isKbOpen && isChatInput);
+        root.style.setProperty('--iphone-vv-height', Math.round(vv.height) + 'px');
+        root.style.setProperty('--iphone-vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
+        root.style.setProperty('--iphone-kb-offset', kbOffset + 'px');
+        if (composerDockEl) {
+          composerDockEl.style.bottom = (isKbOpen && isChatInput) ? (kbOffset + 'px') : '';
+        }
         root.classList.toggle('iphone-setup-kb-open', isKbOpen && isSetupInput);
         if (isKbOpen && isSetupInput) {
-          root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbOffset * 0.6)) + 'px');
+          root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbHeight * 0.6)) + 'px');
         }
-        if (isKbOpen && activeEl === chatInputEl) {
+        if (isKbOpen && isChatInput) {
           if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
             window.scrollTo(0, 0);
             document.documentElement.scrollTop = 0;
