@@ -1550,7 +1550,7 @@
     }
 
     html.iphone-keyboard-open .composer-dock {
-      position: fixed;
+      position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
@@ -1563,6 +1563,10 @@
       -webkit-backdrop-filter: none !important;
       transition: padding-left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
                   padding-right 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.iphone-keyboard-open .scroll-to-bottom-btn {
+      bottom: calc(var(--composer-height, 74px) + 12px);
     }
 
     html.iphone-keyboard-open .scroll-to-bottom-btn {
@@ -4839,7 +4843,7 @@
         root.style.setProperty('--iphone-vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
         root.style.setProperty('--iphone-kb-offset', kbOffset + 'px');
         if (composerDockEl) {
-          composerDockEl.style.bottom = (isKbOpen && isChatInput) ? (kbOffset + 'px') : '';
+          composerDockEl.style.bottom = '';
         }
         root.classList.toggle('iphone-setup-kb-open', isKbOpen && isSetupInput);
         if (isKbOpen && isSetupInput) {
