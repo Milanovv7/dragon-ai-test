@@ -2268,7 +2268,11 @@
     html.is-iphone .btn-new-chat,
     html.is-iphone .sidebar-search-input,
     html.is-iphone .sidebar-top > .icon-btn,
-    html.is-iphone #btn-close-settings {
+    html.is-iphone #btn-close-settings,
+    html.is-iphone #mode-dropdown,
+    html.is-iphone #delete-confirm-modal .modal-card,
+    html.is-iphone #rename-chat-modal .modal-card,
+    html.is-iphone #clear-all-modal .modal-card {
       border: none !important;
       backdrop-filter: blur(5px) saturate(140%) !important;
       -webkit-backdrop-filter: blur(5px) saturate(140%) !important;
@@ -2283,7 +2287,11 @@
     html.is-iphone.dark .btn-new-chat,
     html.is-iphone.dark .sidebar-search-input,
     html.is-iphone.dark .sidebar-top > .icon-btn,
-    html.is-iphone.dark #btn-close-settings {
+    html.is-iphone.dark #btn-close-settings,
+    html.is-iphone.dark #mode-dropdown,
+    html.is-iphone.dark #delete-confirm-modal .modal-card,
+    html.is-iphone.dark #rename-chat-modal .modal-card,
+    html.is-iphone.dark #clear-all-modal .modal-card {
       background-color: rgba(28, 28, 34, 0.34) !important;
       box-shadow:
         inset 1px 1.2px 0.8px -0.5px rgba(255, 255, 255, 0.34),
@@ -2300,9 +2308,25 @@
     html.is-iphone:not(.dark) .btn-new-chat,
     html.is-iphone:not(.dark) .sidebar-search-input,
     html.is-iphone:not(.dark) .sidebar-top > .icon-btn,
-    html.is-iphone:not(.dark) #btn-close-settings {
+    html.is-iphone:not(.dark) #btn-close-settings,
+    html.is-iphone:not(.dark) #mode-dropdown,
+    html.is-iphone:not(.dark) #delete-confirm-modal .modal-card,
+    html.is-iphone:not(.dark) #rename-chat-modal .modal-card,
+    html.is-iphone:not(.dark) #clear-all-modal .modal-card {
       background-color: rgba(255, 255, 255, 0.42) !important;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06) !important;
+    }
+
+    /* Keep dialog headers transparent on iPhone so Liquid Glass shows cleanly */
+    html.is-iphone #delete-confirm-modal .modal-header,
+    html.is-iphone #rename-chat-modal .modal-header,
+    html.is-iphone #clear-all-modal .modal-header {
+      background: transparent !important;
+    }
+    html.is-iphone #delete-confirm-modal .modal-header::before,
+    html.is-iphone #rename-chat-modal .modal-header::before,
+    html.is-iphone #clear-all-modal .modal-header::before {
+      display: none !important;
     }
 
     /* Grouped right-side header bubble (New chat + Settings inside one pill) */
@@ -4728,18 +4752,22 @@
         var blob = new Blob([JSON.stringify({ app: 'DragonAI', settings: state.settings, chats: state.chats }, null, 2)], { type: 'application/json' });
         var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'dragonai-backup.json';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000); showToast('Data exported');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       }
-      function triggerImportData() { if (importDataInputEl) { importDataInputEl.value = ''; importDataInputEl.click(); } }
+      function triggerImportData() { if (importDataInputEl) importDataInputEl.click(); }
       if (importDataInputEl) {
-        importDataInputEl.addEventListener('change', async function (e) {
-          var file = e.target.files && e.target.files[0]; if (!file) return;
-          try {
-            var parsed = JSON.parse(await readFileAsText(file));
-            if (parsed && Array.isArray(parsed.chats)) state.chats = parsed.chats;
-            if (parsed && parsed.settings && typeof parsed.settings === 'object') { state.settings = Object.assign({}, state.settings, parsed.settings); saveGlobalPrefs(state.settings); }
-            syncStateToStorage(); applyTheme(); applyLanguageUI(); renderChatList(); renderActiveChat(); showToast('Data imported');
-          } catch (err) { showToast('Invalid backup file'); }
+        importDataInputEl.addEventListener('change', function (e) {
+          var f = e.target.files && e.target.files[0]; if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            try {
+              var parsed = JSON.parse(r.result);
+              if (Array.isArray(parsed.chats)) state.chats = parsed.chats;
+              if (parsed.settings) state.settings = Object.assign({}, state.settings, parsed.settings);
+              saveGlobalPrefs(state.settings); syncStateToStorage(); applyLanguageUI(); applyTheme(); renderChatList(); renderActiveChat(); showToast('Backup imported');
+            } catch (err) { showToast('Invalid backup file'); }
+          };
+          r.readAsText(f); importDataInputEl.value = '';
         });
       }
 
@@ -4747,91 +4775,49 @@
         if (clearAllConfirmInputEl) clearAllConfirmInputEl.value = '';
         if (btnConfirmClearAll) { btnConfirmClearAll.disabled = true; btnConfirmClearAll.style.opacity = '0.36'; btnConfirmClearAll.style.cursor = 'not-allowed'; }
         if (clearAllModal) clearAllModal.classList.remove('hidden');
-        if (clearAllConfirmInputEl) setTimeout(function () { clearAllConfirmInputEl.focus(); }, 60);
       }
       function cancelClearAllChats() { if (clearAllModal) clearAllModal.classList.add('hidden'); }
+      function confirmClearAllChats(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!clearAllConfirmInputEl || clearAllConfirmInputEl.value.trim() !== 'CLEAR') return;
+        state.chats = []; state.activeChatId = null; syncStateToStorage(); renderChatList(); renderActiveChat(); cancelClearAllChats(); showToast('All chats cleared');
+      }
       if (clearAllConfirmInputEl) {
         clearAllConfirmInputEl.addEventListener('input', function () {
           var ok = clearAllConfirmInputEl.value.trim() === 'CLEAR';
           if (btnConfirmClearAll) { btnConfirmClearAll.disabled = !ok; btnConfirmClearAll.style.opacity = ok ? '1' : '0.36'; btnConfirmClearAll.style.cursor = ok ? 'pointer' : 'not-allowed'; }
         });
       }
-      function confirmClearAllChats(e) {
-        if (e && e.preventDefault) e.preventDefault();
-        if (!clearAllConfirmInputEl || clearAllConfirmInputEl.value.trim() !== 'CLEAR') return;
-        state.chats = []; state.activeChatId = null; syncStateToStorage(); cancelClearAllChats(); closeSettings(); renderChatList(); renderActiveChat(); showToast('All chats cleared');
-      }
 
-      // iPhone viewport & keyboard sync (ignores sidebar search input so message bar never jumps)
-      var iphoneKeyboardWasOpen = false, iphonePreKeyboardScrollTop = 0, iphoneWasAtBottom = false;
-      function measureBottomSafeAreaPx() {
-        var probe = document.getElementById('safe-area-probe');
-        var envPx = probe ? probe.getBoundingClientRect().height : 0;
-        if (envPx > 0) return Math.round(envPx);
-        if (isIphoneDevice() && isStandalonePwa() && window.screen && window.screen.height >= 812) return 34;
-        return 0;
-      }
-      function updateIphoneSafeAreaState() {
-        if (!isIphoneDevice()) {
-          document.documentElement.classList.remove('iphone-safearea-active');
-          document.documentElement.style.removeProperty('--iphone-safe-bottom-px'); return;
-        }
-        var safePx = measureBottomSafeAreaPx();
-        if (safePx > 0) {
-          document.documentElement.classList.add('iphone-safearea-active');
-          document.documentElement.style.setProperty('--iphone-safe-bottom-px', safePx + 'px');
-        } else {
-          document.documentElement.classList.remove('iphone-safearea-active');
-          document.documentElement.style.removeProperty('--iphone-safe-bottom-px');
-        }
-      }
+      // iPhone viewport & keyboard offset helper
       function syncViewportHeight() {
-        updateIphoneSafeAreaState();
+        var root = document.documentElement;
         var vv = window.visualViewport;
-        if (isIphoneDevice() && vv) {
-          var isSearchFocused = sidebarSearchInput && document.activeElement === sidebarSearchInput;
-          var isChatInputFocused = chatInputEl && document.activeElement === chatInputEl;
-          if (isSearchFocused) {
-            document.documentElement.classList.remove('iphone-keyboard-open');
-            document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
-            if (composerDockEl) composerDockEl.style.bottom = '0px';
-            return;
-          }
-          var layoutH = window.innerHeight, kbOffset = Math.max(0, Math.round(layoutH - (vv.height + vv.offsetTop)));
-          var kbOpen = isChatInputFocused || kbOffset > 80;
-          if (kbOpen) {
-            if (!iphoneKeyboardWasOpen && messagesViewport) {
-              iphonePreKeyboardScrollTop = messagesViewport.scrollTop;
-              iphoneWasAtBottom = (messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight) < 80;
-            }
-            iphoneKeyboardWasOpen = true;
-            window.scrollTo(0, 0);
-            document.documentElement.classList.add('iphone-keyboard-open');
-            document.documentElement.style.setProperty('--iphone-kb-offset', kbOffset + 'px');
-            if (composerDockEl) composerDockEl.style.bottom = kbOffset + 'px';
-            if (messagesViewport && iphoneWasAtBottom) messagesViewport.scrollTop = messagesViewport.scrollHeight;
-          } else {
-            document.documentElement.classList.remove('iphone-keyboard-open');
-            document.documentElement.style.setProperty('--iphone-kb-offset', '0px');
-            if (composerDockEl) composerDockEl.style.bottom = '0px';
-            if (iphoneKeyboardWasOpen) {
-              iphoneKeyboardWasOpen = false;
-              if (messagesViewport) messagesViewport.scrollTop = iphoneWasAtBottom ? messagesViewport.scrollHeight : iphonePreKeyboardScrollTop;
-            }
-          }
+        if (!isIphoneDevice() || !vv) return;
+        var kbOffset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        var isKbOpen = kbOffset > 80;
+        root.classList.toggle('iphone-keyboard-open', isKbOpen);
+        root.style.setProperty('--iphone-kb-offset', isKbOpen ? (kbOffset + 'px') : '0px');
+        if (composerDockEl) {
+          composerDockEl.style.bottom = isKbOpen ? (kbOffset + 'px') : '';
+        }
+        var activeEl = document.activeElement;
+        var isSetupInput = activeEl === setupGeminiKeyInput;
+        root.classList.toggle('iphone-setup-kb-open', isKbOpen && isSetupInput);
+        if (isKbOpen && isSetupInput) {
+          root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbOffset * 0.6)) + 'px');
         }
       }
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeight);
         window.visualViewport.addEventListener('scroll', syncViewportHeight);
       }
-      window.addEventListener('resize', syncViewportHeight);
 
       // Expose global API
       window.DragonApp = {
         cycleTheme: cycleTheme, setTheme: setTheme, setLanguage: setLanguage,
-        continueFromWelcome: continueFromWelcome, saveInitialApiKey: saveInitialApiKey,
-        pasteSetupApiKey: pasteSetupApiKey, saveInitialUserName: saveInitialUserName,
+        continueFromWelcome: continueFromWelcome, pasteSetupApiKey: pasteSetupApiKey,
+        saveInitialApiKey: saveInitialApiKey, saveInitialUserName: saveInitialUserName,
         skipInitialUserName: skipInitialUserName, installFromSetupScreen: installFromSetupScreen,
         skipMobileInstallStep: skipMobileInstallStep, triggerPwaInstall: triggerPwaInstall,
         toggleSidebar: toggleSidebar, openSidebar: openSidebar, closeSidebar: closeSidebar,
@@ -4841,40 +4827,31 @@
         toggleModeMenu: toggleModeMenu, selectMode: selectMode,
         triggerFilePicker: triggerFilePicker, handleSendOrStop: handleSendOrStop,
         scrollToBottomSmooth: scrollToBottomSmooth,
+        setBuildViewport: setBuildViewport, copyActiveBuildCode: copyActiveBuildCode,
+        downloadActiveBuildApp: downloadActiveBuildApp, closeDesktopBuildPreview: closeDesktopBuildPreview,
         openSettings: openSettings, closeSettings: closeSettings,
         toggleEnterToSend: toggleEnterToSend, toggleScrollArrow: toggleScrollArrow,
         toggleAutoKeyboard: toggleAutoKeyboard, toggleKeyVisibility: toggleKeyVisibility,
         exportAccountData: exportAccountData, triggerImportData: triggerImportData,
-        clearAllChats: clearAllChats, cancelClearAllChats: cancelClearAllChats, confirmClearAllChats: confirmClearAllChats,
-        openBuildAppPreview: openBuildAppPreview, closeDesktopBuildPreview: closeDesktopBuildPreview,
-        closeMobileBuildPreview: closeMobileBuildPreview, setBuildViewport: setBuildViewport,
-        copyActiveBuildCode: copyActiveBuildCode, downloadActiveBuildApp: downloadActiveBuildApp
+        clearAllChats: clearAllChats, cancelClearAllChats: cancelClearAllChats, confirmClearAllChats: confirmClearAllChats
       };
 
-      // Boot app
-      applyTheme();
+      // Boot sequence
       applyLanguageUI();
-      updateSetupSaveButtonState();
-      syncViewportHeight();
+      applyTheme();
       setupOfflineSupport();
       updateScreenVisibility();
       if (!appShell.classList.contains('hidden')) {
-        renderChatList();
-        renderActiveChat();
-        if (window.innerWidth >= 1024) appShell.classList.add('desktop-sidebar-open');
+        enterWorkspace();
       }
-      updateSendButtonState();
-
-      // Dismiss Android black "DragonAI" splash screen cleanly
-      if (/Android/i.test(navigator.userAgent || '')) {
-        var splashEl = document.getElementById('android-splash-screen');
-        if (splashEl) {
-          splashEl.classList.add('is-visible');
-          setTimeout(function () {
-            splashEl.classList.add('is-hiding');
-            setTimeout(function () { splashEl.classList.remove('is-visible', 'is-hiding'); }, 300);
-          }, 550);
-        }
+      // Hide Android splash screen quickly once booted
+      var splash = document.getElementById('android-splash-screen');
+      if (splash && /Android/i.test(navigator.userAgent || '')) {
+        splash.classList.add('is-visible');
+        setTimeout(function () {
+          splash.classList.add('is-hiding');
+          setTimeout(function () { splash.classList.remove('is-visible', 'is-hiding'); }, 300);
+        }, 420);
       }
     })();
   </script>
