@@ -4563,10 +4563,10 @@
 
       function renderMarkdownToElement(container, rawText, msgObj) {
         container.innerHTML = ''; if (!rawText) return;
-        var re = /```(quiz|flashcards|dragonbuild|html)\s*\n([\s\S]*?)```/gi, last = 0, m;
+        var re = /```(quiz|flashcards|dragonbuild|build|html)[ \t]*\r?\n([\s\S]*?)```/gi, last = 0, m;
         while ((m = re.exec(rawText)) !== null) {
           var kind = (m[1] || '').toLowerCase(), content = (m[2] || '').trim();
-          var isFullHtmlApp = kind === 'dragonbuild' || (kind === 'html' && (state.mode === 'build' || /<!doctype\s+html/i.test(content) || /<html[\s>]/i.test(content)));
+          var isFullHtmlApp = kind === 'dragonbuild' || kind === 'build' || (kind === 'html' && (state.mode === 'build' || /<!doctype\s+html/i.test(content) || /<html[\s>]/i.test(content) || /<body[\s>]/i.test(content)));
           if (m.index > last) renderMarkdownSegment(container, rawText.slice(last, m.index));
           if (kind === 'quiz' && msgObj) renderQuizBlock(container, content, msgObj);
           else if (kind === 'flashcards') renderFlashcardsBlock(container, content);
@@ -4574,7 +4574,21 @@
           else appendCodeBlock(container, kind, m[2]);
           last = re.lastIndex;
         }
-        if (last < rawText.length) renderMarkdownSegment(container, rawText.slice(last));
+        var remainder = rawText.slice(last);
+        if (msgObj && msgObj.isStreaming) {
+          var activeMode = (getActiveChat() && getActiveChat().mode) || state.mode;
+          var openBlockRe = /```(quiz|flashcards|dragonbuild|build|html)?[ \t]*(?:\r?\n[\s\S]*)?$/i;
+          var openMatch = openBlockRe.exec(remainder);
+          if (openMatch && (activeMode === 'learn' || activeMode === 'build')) {
+            if (openMatch.index > 0) renderMarkdownSegment(container, remainder.slice(0, openMatch.index));
+            var statusEl = document.createElement('p');
+            statusEl.style.cssText = 'color:var(--text-muted);font-style:italic;margin-top:8px;';
+            statusEl.textContent = activeMode === 'build' ? 'Generating code…' : 'Generating…';
+            container.appendChild(statusEl);
+            return;
+          }
+        }
+        if (remainder) renderMarkdownSegment(container, remainder);
       }
 
       function renderActiveChat() {
@@ -4678,8 +4692,8 @@
         }
 
         try {
-          var res = await callGemini('gemini-3.8-flash');
-          if (!res.ok) res = await callGemini('gemini-2.5-flash');
+          var res = await callGemini('gemini-2.5-flash');
+          if (!res.ok) res = await callGemini('gemini-2.0-flash');
           if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
           var reader = res.body.getReader(), decoder = new TextDecoder('utf-8'), buf = '';
           while (true) {
@@ -4692,8 +4706,15 @@
                 var raw = ln.slice(6).trim(); if (!raw || raw === '[DONE]') continue;
                 try {
                   var parsed = JSON.parse(raw);
-                  var piece = parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts && parsed.candidates[0].content.parts[0] && parsed.candidates[0].content.parts[0].text;
-                  if (piece) { aiMsg.text += piece; renderMarkdownToElement(aiBody, aiMsg.text, aiMsg); }
+                  var parts = parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts;
+                  if (Array.isArray(parts)) {
+                    for (var pIdx = 0; pIdx < parts.length; pIdx++) {
+                      if (parts[pIdx] && typeof parts[pIdx].text === 'string' && parts[pIdx].text) {
+                        aiMsg.text += parts[pIdx].text;
+                      }
+                    }
+                    renderMarkdownToElement(aiBody, aiMsg.text, aiMsg);
+                  }
                 } catch (e) {}
               }
             }
@@ -4704,7 +4725,7 @@
           aiMsg.isStreaming = false; state.isGenerating = false; state.abortController = null;
           chat.updatedAt = Date.now(); syncStateToStorage(); renderActiveChat(); renderChatList(); updateSendButtonState();
           if (chat.mode === 'build' && aiMsg.text && window.innerWidth >= 900) {
-            var bm = /```(?:dragonbuild|html)\s*\n([\s\S]*?)```/i.exec(aiMsg.text);
+            var bm = /```(?:dragonbuild|build|html)[ \t]*\r?\n([\s\S]*?)```/i.exec(aiMsg.text);
             if (bm && bm[1]) { var tm = /<title>([^<]+)<\/title>/i.exec(bm[1]); openBuildAppPreview(bm[1].trim(), tm && tm[1] ? tm[1].trim() : 'DragonAI Built App'); }
           }
         }
