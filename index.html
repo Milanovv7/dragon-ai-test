@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#ffffff" id="metaThemeColor" />
-  <title>DragonAI</title>
+  <title>DragonAI Beta</title>
 
   <!-- Synchronous Theme & Platform Detection (Runs before first paint to prevent flash) -->
   <script>
@@ -1760,6 +1760,19 @@
       line-height: 1.45;
       resize: none;
       outline: none;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .chat-input::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .pill-bar.is-multiline .chat-input {
+      overflow-y: auto;
     }
 
     .chat-input::placeholder {
@@ -2436,6 +2449,32 @@
       background-color: var(--bg-elevated) !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
+    }
+
+    html.android-keyboard-open .app-shell {
+      height: var(--android-vv-height, 100%) !important;
+      min-height: 0 !important;
+      top: var(--android-vv-top, 0px) !important;
+    }
+
+    html.android-keyboard-open .composer-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: var(--android-kb-offset, 0px);
+      padding-bottom: 12px;
+      z-index: 25;
+    }
+
+    html.android-keyboard-open .messages-viewport {
+      padding-bottom: calc(96px + var(--android-kb-offset, 0px));
+    }
+
+    html.android-keyboard-open .scroll-to-bottom-btn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+      transform: translateX(-50%) translateY(14px) scale(0.88) !important;
     }
 
     /* Android black "DragonAI" loading/splash screen */
@@ -3346,6 +3385,7 @@
           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || window.innerWidth < 769;
       }
       function isIphoneDevice() { return /iPhone|iPod/i.test(navigator.userAgent || ''); }
+      function isAndroidDevice() { return /Android/i.test(navigator.userAgent || ''); }
       function isStandalonePwa() {
         return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       }
@@ -4361,8 +4401,8 @@
           document.documentElement.classList.toggle('is-typing-message', chatInputEl.value.trim().length > 0);
         });
         chatInputEl.addEventListener('focus', function () {
-          if (!isIphoneDevice()) return;
-          // Re-sync repeatedly during the iOS keyboard slide-up animation
+          if (!isIphoneDevice() && !isAndroidDevice()) return;
+          // Re-sync repeatedly during the keyboard slide-up animation
           syncViewportHeight();
           setTimeout(syncViewportHeight, 60);
           setTimeout(syncViewportHeight, 160);
@@ -4370,7 +4410,7 @@
           setTimeout(syncViewportHeight, 480);
         });
         chatInputEl.addEventListener('blur', function () {
-          if (!isIphoneDevice()) return;
+          if (!isIphoneDevice() && !isAndroidDevice()) return;
           setTimeout(syncViewportHeight, 80);
           setTimeout(syncViewportHeight, 220);
         });
@@ -4846,8 +4886,10 @@
       function syncViewportHeight() {
         var root = document.documentElement;
         var vv = window.visualViewport;
-        if (!isIphoneDevice()) return;
-        syncIphoneSafeArea();
+        var isIphone = isIphoneDevice();
+        var isAndroid = isAndroidDevice();
+        if (!isIphone && !isAndroid) return;
+        if (isIphone) syncIphoneSafeArea();
         if (!vv) return;
         var activeEl = document.activeElement;
         var isChatInput = activeEl === chatInputEl;
@@ -4855,17 +4897,28 @@
         var kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height));
         var isKbOpen = kbHeight > 80 || (isChatInput && vv.offsetTop > 0);
         var kbOffset = isKbOpen ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
-        root.classList.toggle('iphone-keyboard-open', isKbOpen && isChatInput);
-        root.style.setProperty('--iphone-vv-height', Math.round(vv.height) + 'px');
-        root.style.setProperty('--iphone-vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
-        root.style.setProperty('--iphone-kb-offset', kbOffset + 'px');
-        if (composerDockEl) {
-          composerDockEl.style.bottom = '';
+
+        if (isIphone) {
+          root.classList.toggle('iphone-keyboard-open', isKbOpen && isChatInput);
+          root.style.setProperty('--iphone-vv-height', Math.round(vv.height) + 'px');
+          root.style.setProperty('--iphone-vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
+          root.style.setProperty('--iphone-kb-offset', kbOffset + 'px');
+          if (composerDockEl) {
+            composerDockEl.style.bottom = '';
+          }
+          root.classList.toggle('iphone-setup-kb-open', isKbOpen && isSetupInput);
+          if (isKbOpen && isSetupInput) {
+            root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbHeight * 0.6)) + 'px');
+          }
         }
-        root.classList.toggle('iphone-setup-kb-open', isKbOpen && isSetupInput);
-        if (isKbOpen && isSetupInput) {
-          root.style.setProperty('--iphone-setup-kb-lift', Math.min(200, Math.round(kbHeight * 0.6)) + 'px');
+
+        if (isAndroid) {
+          root.classList.toggle('android-keyboard-open', isKbOpen && isChatInput);
+          root.style.setProperty('--android-vv-height', Math.round(vv.height) + 'px');
+          root.style.setProperty('--android-vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
+          root.style.setProperty('--android-kb-offset', kbOffset + 'px');
         }
+
         if (isKbOpen && isChatInput) {
           if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0 || document.body.scrollTop !== 0) {
             window.scrollTo(0, 0);
