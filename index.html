@@ -212,11 +212,11 @@
 
         @media all and (display-mode: standalone) {
 
-            html,
-            body,
-            .screen-layer,
-            .sidebar,
-            .main-column {
+            html:not(.iphone-keyboard-open):not(.android-keyboard-open),
+            html:not(.iphone-keyboard-open):not(.android-keyboard-open) body,
+            html:not(.iphone-keyboard-open):not(.android-keyboard-open) .screen-layer,
+            html:not(.iphone-keyboard-open):not(.android-keyboard-open) .sidebar,
+            html:not(.iphone-keyboard-open):not(.android-keyboard-open) .main-column {
                 height: 100vh !important;
                 min-height: 100vh !important;
             }
@@ -3322,11 +3322,11 @@
                 <button id="btn-close-settings" type="button"
                     onclick="window.DragonApp && window.DragonApp.closeSettings()" aria-label="Close settings"
                     class="icon-btn btn-spring hover-elevate">
-                    <svg id="icon-close-settings-x" width="20" height="20" fill="none" stroke="currentColor"
+                    <svg id="icon-close-settings-x" class="hidden" width="20" height="20" fill="none" stroke="currentColor"
                         stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
-                    <svg id="icon-close-settings-check" class="hidden" width="20" height="20" fill="none"
+                    <svg id="icon-close-settings-check" width="20" height="20" fill="none"
                         stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                     </svg>
@@ -5226,7 +5226,12 @@
                 if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
                 if (inputSystemPromptEl) inputSystemPromptEl.value = state.settings.systemPrompt || '';
                 if (inputUserMemoryEl) inputUserMemoryEl.value = state.settings.memory || '';
-                if (settingsModal) { settingsModal.classList.remove('is-closing'); settingsModal.classList.remove('hidden'); }
+                if (settingsModal) {
+                    settingsModal.classList.remove('is-closing');
+                    settingsModal.classList.remove('hidden');
+                    var modalBody = settingsModal.querySelector('.modal-body');
+                    if (modalBody) modalBody.scrollTop = 0;
+                }
             }
             function closeSettings() {
                 if (inputApiKeyEl) state.settings.apiKey = inputApiKeyEl.value.trim();
@@ -5313,13 +5318,14 @@
                 var vv = window.visualViewport;
                 var activeEl = document.activeElement;
                 var isInputFocused = activeEl === chatInputEl || activeEl === sidebarSearchInput;
-                var kbOpen = isInputFocused && (window.innerHeight - vv.height) > 70;
+                var layoutH = window.innerHeight || document.documentElement.clientHeight || 0;
+                var kbOpen = isInputFocused || (layoutH - vv.height) > 100;
                 if (isIphoneDevice()) {
                     document.documentElement.classList.toggle('iphone-keyboard-open', kbOpen);
                     if (kbOpen) {
                         window.scrollTo(0, 0);
                         document.documentElement.style.setProperty('--iphone-vv-height', vv.height + 'px');
-                        document.documentElement.style.setProperty('--iphone-vv-top', '0px');
+                        document.documentElement.style.setProperty('--iphone-vv-top', (vv.offsetTop || 0) + 'px');
                     } else {
                         document.documentElement.style.removeProperty('--iphone-vv-height');
                         document.documentElement.style.removeProperty('--iphone-vv-top');
@@ -5329,7 +5335,7 @@
                     if (kbOpen) {
                         window.scrollTo(0, 0);
                         document.documentElement.style.setProperty('--android-vv-height', vv.height + 'px');
-                        document.documentElement.style.setProperty('--android-vv-top', '0px');
+                        document.documentElement.style.setProperty('--android-vv-top', (vv.offsetTop || 0) + 'px');
                     } else {
                         document.documentElement.style.removeProperty('--android-vv-height');
                         document.documentElement.style.removeProperty('--android-vv-top');
