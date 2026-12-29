@@ -1650,19 +1650,19 @@
 
         html.iphone-keyboard-open .app-shell {
             height: var(--iphone-vv-height, 100%);
-            top: var(--iphone-vv-top, 0px);
+            top: 0px !important;
             background-color: transparent;
         }
 
         html.iphone-keyboard-open .messages-viewport {
-            padding-bottom: calc(96px + var(--iphone-kb-offset, 0px));
+            padding-bottom: 96px;
         }
 
         html.iphone-keyboard-open .composer-dock {
-            position: fixed;
+            position: absolute;
             left: 0;
             right: 0;
-            bottom: var(--iphone-kb-offset, 0px);
+            bottom: 0;
             padding-left: var(--iphone-safe-bottom-px, 14px);
             padding-right: var(--iphone-safe-bottom-px, 14px);
             padding-bottom: 12px;
@@ -4808,11 +4808,14 @@
                 });
                 chatInputEl.addEventListener('focus', function () {
                     if (!isIphoneDevice() && !isAndroidDevice()) return;
+                    if (isIphoneDevice()) {
+                        try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) { }
+                    }
                     syncViewportHeight();
-                    setTimeout(syncViewportHeight, 60);
-                    setTimeout(syncViewportHeight, 160);
-                    setTimeout(syncViewportHeight, 300);
-                    setTimeout(syncViewportHeight, 480);
+                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 60);
+                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 160);
+                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 300);
+                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 480);
                 });
                 chatInputEl.addEventListener('blur', function () {
                     if (!isIphoneDevice() && !isAndroidDevice()) return;
@@ -5378,9 +5381,12 @@
                 var kbOpen = isInputFocused && (heightDelta > 70 || (window.innerHeight - vv.height) > 70);
                 if (isIphoneDevice()) {
                     var offset = kbOpen ? Math.max(heightDelta, window.innerHeight - vv.height) : 0;
+                    if (kbOpen && (vv.offsetTop > 0 || window.scrollY > 0 || document.documentElement.scrollTop > 0)) {
+                        try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) { }
+                    }
                     document.documentElement.classList.toggle('iphone-keyboard-open', kbOpen);
                     document.documentElement.style.setProperty('--iphone-vv-height', vv.height + 'px');
-                    document.documentElement.style.setProperty('--iphone-vv-top', vv.offsetTop + 'px');
+                    document.documentElement.style.setProperty('--iphone-vv-top', '0px');
                     document.documentElement.style.setProperty('--iphone-kb-offset', offset + 'px');
                 } else if (isAndroidDevice()) {
                     var aOffset = kbOpen ? Math.max(heightDelta, window.innerHeight - vv.height) : 0;
