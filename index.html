@@ -212,11 +212,11 @@
 
         @media all and (display-mode: standalone) {
 
-            html:not(.iphone-keyboard-open):not(.android-keyboard-open),
-            html:not(.iphone-keyboard-open):not(.android-keyboard-open) body,
-            html:not(.iphone-keyboard-open):not(.android-keyboard-open) .screen-layer,
-            html:not(.iphone-keyboard-open):not(.android-keyboard-open) .sidebar,
-            html:not(.iphone-keyboard-open):not(.android-keyboard-open) .main-column {
+            html,
+            body,
+            .screen-layer,
+            .sidebar,
+            .main-column {
                 height: 100vh !important;
                 min-height: 100vh !important;
             }
@@ -1354,7 +1354,7 @@
         }
 
         html.iphone-keyboard-open .messages-viewport {
-            padding-bottom: 96px;
+            padding-bottom: calc(96px + var(--iphone-kb-offset, 0px));
         }
 
         .messages-container {
@@ -1645,22 +1645,49 @@
         html.iphone-safearea-active:not(.iphone-keyboard-open) .composer-dock {
             padding-left: var(--iphone-safe-bottom-px, var(--safe-bottom));
             padding-right: var(--iphone-safe-bottom-px, var(--safe-bottom));
+            padding-bottom: var(--iphone-safe-bottom-px, var(--safe-bottom));
         }
 
         html.iphone-keyboard-open .app-shell {
-            height: var(--iphone-vv-height, 100%) !important;
-            min-height: 0 !important;
-            top: var(--iphone-vv-top, 0px) !important;
+            height: var(--iphone-vv-height, 100%);
+            top: var(--iphone-vv-top, 0px);
+            background-color: transparent;
+        }
+
+        html.iphone-keyboard-open .messages-viewport {
+            padding-bottom: calc(96px + var(--iphone-kb-offset, 0px));
         }
 
         html.iphone-keyboard-open .composer-dock {
-            position: absolute;
+            position: fixed;
             left: 0;
             right: 0;
-            bottom: 0;
+            bottom: var(--iphone-kb-offset, 0px);
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-bottom: 12px;
+            background: transparent !important;
+            background-image: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            transition: padding-left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                padding-right 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                padding-bottom 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        html.iphone-keyboard-open .app-shell {
+            height: var(--iphone-vv-height, 100%);
+            top: var(--iphone-vv-top, 0px);
+        }
+
+        html.iphone-keyboard-open .composer-dock {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: var(--iphone-kb-offset, 0px);
             padding-left: var(--iphone-safe-bottom-px, 14px);
             padding-right: var(--iphone-safe-bottom-px, 14px);
-            padding-bottom: 10px;
+            padding-bottom: 12px;
             background: transparent !important;
             background-image: none !important;
             backdrop-filter: none !important;
@@ -2700,16 +2727,16 @@
         }
 
         html.android-keyboard-open .composer-dock {
-            position: absolute;
+            position: fixed;
             left: 0;
             right: 0;
-            bottom: 0;
-            padding-bottom: 10px;
+            bottom: var(--android-kb-offset, 0px);
+            padding-bottom: 12px;
             z-index: 25;
         }
 
         html.android-keyboard-open .messages-viewport {
-            padding-bottom: 96px;
+            padding-bottom: calc(96px + var(--android-kb-offset, 0px));
         }
 
         html.android-keyboard-open .scroll-to-bottom-btn {
@@ -3322,11 +3349,11 @@
                 <button id="btn-close-settings" type="button"
                     onclick="window.DragonApp && window.DragonApp.closeSettings()" aria-label="Close settings"
                     class="icon-btn btn-spring hover-elevate">
-                    <svg id="icon-close-settings-x" class="hidden" width="20" height="20" fill="none" stroke="currentColor"
+                    <svg id="icon-close-settings-x" width="20" height="20" fill="none" stroke="currentColor"
                         stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
-                    <svg id="icon-close-settings-check" width="20" height="20" fill="none"
+                    <svg id="icon-close-settings-check" class="hidden" width="20" height="20" fill="none"
                         stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                     </svg>
@@ -4315,6 +4342,13 @@
                     if (isIphoneDevice()) triggerIosSwitchHaptic();
                 } catch (e) { }
             }
+            function triggerSidebarHaptic(style) {
+                try {
+                    if (!isMobileDevice()) return;
+                    if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(style === 'soft' ? 6 : 12);
+                    else if (isIphoneDevice()) triggerIosSwitchHaptic();
+                } catch (e) { }
+            }
             function openSidebar(hapticStyle) {
                 if (chatInputEl && document.activeElement === chatInputEl) {
                     chatInputEl.blur();
@@ -4383,6 +4417,33 @@
                 if (!wasLocked) return;
                 if (swipeState.wasOpen) { if (dx < -55) closeSidebar('soft'); else openSidebar('soft'); }
                 else { if (dx > 55) { if (!alreadyFired) openSidebar('click'); else { sidebar.classList.add('is-open'); sidebarBackdrop.classList.add('is-open'); } } else closeSidebar('soft'); }
+            }, { passive: true });
+            document.addEventListener('touchmove', function (e) {
+                if (!swipeState.active || e.touches.length !== 1) return;
+                var touch = e.touches[0];
+                var dx = touch.clientX - swipeState.startX, dy = touch.clientY - swipeState.startY;
+                if (!swipeState.lockedHorizontal) {
+                    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { swipeState.active = false; return; }
+                    if (Math.abs(dx) > 10) { swipeState.lockedHorizontal = true; sidebar.classList.add('is-swiping'); sidebarBackdrop.classList.add('is-swiping'); }
+                    else return;
+                }
+                swipeState.currentX = touch.clientX;
+                var width = sidebar.offsetWidth || 280;
+                var tx = swipeState.wasOpen ? Math.max(-width, Math.min(0, dx)) : Math.max(-width, Math.min(0, -width + dx));
+                var progress = 1 - Math.abs(tx) / width;
+                sidebar.style.transform = 'translateX(' + tx + 'px)';
+                sidebarBackdrop.style.opacity = String(Math.max(0, Math.min(1, progress)));
+                sidebarBackdrop.style.pointerEvents = progress > 0.05 ? 'auto' : 'none';
+            }, { passive: true });
+            document.addEventListener('touchend', function () {
+                if (!swipeState.active) return;
+                var wasLocked = swipeState.lockedHorizontal, dx = swipeState.currentX - swipeState.startX;
+                swipeState.active = false; swipeState.lockedHorizontal = false;
+                sidebar.classList.remove('is-swiping'); sidebarBackdrop.classList.remove('is-swiping');
+                sidebar.style.transform = ''; sidebarBackdrop.style.opacity = ''; sidebarBackdrop.style.pointerEvents = '';
+                if (!wasLocked) return;
+                if (swipeState.wasOpen) { if (dx < -55) closeSidebar('soft'); else openSidebar('soft'); }
+                else { if (dx > 55) openSidebar('soft'); else closeSidebar('soft'); }
             }, { passive: true });
 
             function applyLanguageUI() {
@@ -4769,18 +4830,18 @@
                 });
                 chatInputEl.addEventListener('focus', function () {
                     if (!isIphoneDevice() && !isAndroidDevice()) return;
-                    window.scrollTo(0, 0);
                     syncViewportHeight();
-                    setTimeout(function () { window.scrollTo(0, 0); syncViewportHeight(); }, 60);
-                    setTimeout(function () { window.scrollTo(0, 0); syncViewportHeight(); }, 180);
-                    setTimeout(function () { window.scrollTo(0, 0); syncViewportHeight(); }, 340);
+                    setTimeout(syncViewportHeight, 60);
+                    setTimeout(syncViewportHeight, 160);
+                    setTimeout(syncViewportHeight, 300);
+                    setTimeout(syncViewportHeight, 480);
                 });
                 chatInputEl.addEventListener('blur', function () {
                     if (!isIphoneDevice() && !isAndroidDevice()) return;
                     document.documentElement.classList.remove('iphone-keyboard-open');
                     document.documentElement.classList.remove('android-keyboard-open');
                     setTimeout(syncViewportHeight, 80);
-                    setTimeout(syncViewportHeight, 240);
+                    setTimeout(syncViewportHeight, 220);
                 });
                 chatInputEl.addEventListener('keydown', function (e) {
                     if (e.key === 'Enter' && !e.shiftKey && state.settings.enterToSend && !isMobileDevice()) {
@@ -4807,6 +4868,12 @@
                 return styleTag + htmlCode;
             }
 
+            function injectMobileExitListener(htmlCode) {
+                var exitScript = '<script>(function(){var last=0;document.addEventListener("touchstart",function(e){if(e.touches&&e.touches.length===2){var now=Date.now();if(now-last<450){last=0;try{window.parent.postMessage({type:"dragonai-exit-mobile-preview"},"*");}catch(err){}}else{last=now;}}},{passive:true});})();<\/script>';
+                if (/<\/body>/i.test(htmlCode)) return htmlCode.replace(/<\/body>/i, exitScript + '</body>');
+                return htmlCode + exitScript;
+            }
+
             function openBuildAppPreview(htmlCode, title, buildSubMode) {
                 var chat = getActiveChat();
                 var subMode = buildSubMode || (chat && chat.buildSubMode) || state.buildSubMode || 'standard';
@@ -4818,9 +4885,9 @@
                     else setBuildViewport('desktop');
                     appShell.classList.add('has-build-preview');
                 } else {
-                    if (mobileBuildIframe) mobileBuildIframe.srcdoc = htmlCode;
-                    if (mobileBuildModal) mobileBuildModal.classList.remove('hidden');
                     var isMobileApp = subMode === 'mobile-app';
+                    if (mobileBuildIframe) mobileBuildIframe.srcdoc = isMobileApp ? injectMobileExitListener(htmlCode) : htmlCode;
+                    if (mobileBuildModal) mobileBuildModal.classList.remove('hidden');
                     if (draggableClosePreviewBtn) draggableClosePreviewBtn.classList.toggle('hidden', isMobileApp);
                     if (mobileExitHint) {
                         clearTimeout(mobileExitHintTimer);
@@ -4867,12 +4934,17 @@
 
             // Two-finger double-tap anywhere to exit full-screen Mobile Web App
             var lastTwoFingerTap = 0;
+            window.addEventListener('message', function (e) {
+                if (e && e.data && e.data.type === 'dragonai-exit-mobile-preview') {
+                    closeMobileBuildPreview();
+                }
+            });
             if (mobileBuildModal) {
                 mobileBuildModal.addEventListener('touchstart', function (e) {
                     if (!state.activeBuildApp || state.activeBuildApp.buildSubMode !== 'mobile-app') return;
                     if (e.touches && e.touches.length === 2) {
                         var now = Date.now();
-                        if (now - lastTwoFingerTap < 420) {
+                        if (now - lastTwoFingerTap < 450) {
                             lastTwoFingerTap = 0;
                             closeMobileBuildPreview();
                         } else {
@@ -5032,6 +5104,16 @@
             }
 
             function renderMarkdownToElement(container, rawText, msgObj) {
+                var hadPlaceholder = Boolean(container.querySelector('[data-build-placeholder="1"]'));
+                if (msgObj && msgObj.isStreaming && hadPlaceholder) {
+                    var liveCheck = /```(quiz|flashcards|dragonbuild|build|html)[ \t]*\r?\n([\s\S]*?)```/gi;
+                    var hasClosed = false, cm;
+                    while ((cm = liveCheck.exec(rawText)) !== null) {
+                        var ck = (cm[1] || '').toLowerCase();
+                        if (ck === 'dragonbuild' || ck === 'build' || ck === 'html') { hasClosed = true; break; }
+                    }
+                    if (!hasClosed) return;
+                }
                 container.innerHTML = ''; if (!rawText) return;
                 var activeMode = (getActiveChat() && getActiveChat().mode) || state.mode;
                 var re = /```(quiz|flashcards|dragonbuild|build|html)[ \t]*\r?\n([\s\S]*?)```/gi, last = 0, m;
@@ -5056,7 +5138,8 @@
                         var beforeOpen = remainder.slice(0, openMatch.index);
                         if (beforeOpen.trim()) renderMarkdownSegment(container, beforeOpen);
                         var placeholder = document.createElement('div');
-                        placeholder.className = 'build-app-card anim-fade-up';
+                        placeholder.className = 'build-app-card';
+                        placeholder.setAttribute('data-build-placeholder', '1');
                         placeholder.innerHTML = '<div class="build-app-card-header"><div class="build-app-title"><span class="build-badge">' + escapeHtml(t('buildBadge')) + '</span><span>' + (state.settings.language === 'mk' ? 'Се гради апликацијата...' : 'Building your app...') + '</span></div></div><div class="setting-desc" style="display:flex;align-items:center;gap:8px;"><span class="typing-indicator" style="padding:0;"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span><span>' + (state.settings.language === 'mk' ? 'Кодот ќе се појави како готов преглед за кратко.' : 'Generating live interactive preview...') + '</span></div>';
                         container.appendChild(placeholder);
                         return;
@@ -5226,12 +5309,7 @@
                 if (inputUserNameEl) inputUserNameEl.value = state.settings.userName || '';
                 if (inputSystemPromptEl) inputSystemPromptEl.value = state.settings.systemPrompt || '';
                 if (inputUserMemoryEl) inputUserMemoryEl.value = state.settings.memory || '';
-                if (settingsModal) {
-                    settingsModal.classList.remove('is-closing');
-                    settingsModal.classList.remove('hidden');
-                    var modalBody = settingsModal.querySelector('.modal-body');
-                    if (modalBody) modalBody.scrollTop = 0;
-                }
+                if (settingsModal) { settingsModal.classList.remove('is-closing'); settingsModal.classList.remove('hidden'); }
             }
             function closeSettings() {
                 if (inputApiKeyEl) state.settings.apiKey = inputApiKeyEl.value.trim();
@@ -5318,28 +5396,20 @@
                 var vv = window.visualViewport;
                 var activeEl = document.activeElement;
                 var isInputFocused = activeEl === chatInputEl || activeEl === sidebarSearchInput;
-                var layoutH = window.innerHeight || document.documentElement.clientHeight || 0;
-                var kbOpen = isInputFocused || (layoutH - vv.height) > 100;
+                var heightDelta = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+                var kbOpen = isInputFocused && (heightDelta > 70 || (window.innerHeight - vv.height) > 70);
                 if (isIphoneDevice()) {
+                    var offset = kbOpen ? Math.max(heightDelta, window.innerHeight - vv.height) : 0;
                     document.documentElement.classList.toggle('iphone-keyboard-open', kbOpen);
-                    if (kbOpen) {
-                        window.scrollTo(0, 0);
-                        document.documentElement.style.setProperty('--iphone-vv-height', vv.height + 'px');
-                        document.documentElement.style.setProperty('--iphone-vv-top', (vv.offsetTop || 0) + 'px');
-                    } else {
-                        document.documentElement.style.removeProperty('--iphone-vv-height');
-                        document.documentElement.style.removeProperty('--iphone-vv-top');
-                    }
+                    document.documentElement.style.setProperty('--iphone-vv-height', vv.height + 'px');
+                    document.documentElement.style.setProperty('--iphone-vv-top', vv.offsetTop + 'px');
+                    document.documentElement.style.setProperty('--iphone-kb-offset', offset + 'px');
                 } else if (isAndroidDevice()) {
+                    var aOffset = kbOpen ? Math.max(heightDelta, window.innerHeight - vv.height) : 0;
                     document.documentElement.classList.toggle('android-keyboard-open', kbOpen);
-                    if (kbOpen) {
-                        window.scrollTo(0, 0);
-                        document.documentElement.style.setProperty('--android-vv-height', vv.height + 'px');
-                        document.documentElement.style.setProperty('--android-vv-top', (vv.offsetTop || 0) + 'px');
-                    } else {
-                        document.documentElement.style.removeProperty('--android-vv-height');
-                        document.documentElement.style.removeProperty('--android-vv-top');
-                    }
+                    document.documentElement.style.setProperty('--android-vv-height', vv.height + 'px');
+                    document.documentElement.style.setProperty('--android-vv-top', vv.offsetTop + 'px');
+                    document.documentElement.style.setProperty('--android-kb-offset', aOffset + 'px');
                 }
             }
 
