@@ -1816,7 +1816,7 @@
             display: flex;
             align-items: flex-end;
             gap: 6px;
-            padding: 6px;
+            padding: 8px 7px;
             border-radius: 9999px;
             background-color: var(--bg-input);
             backdrop-filter: blur(5px);
@@ -2687,7 +2687,124 @@
             height: calc(58px + var(--safe-top));
             padding: var(--safe-top) 14px 0;
             background: var(--bg-app) !important;
-            border-bottom: 1px solid var(--border-subtle) !important;
+            border-bottom: none !important;
+        }
+
+        html.is-android .top-header::before {
+            display: none !important;
+        }
+
+        html.is-android .scroll-to-bottom-btn {
+            background-color: var(--bg-card) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: none !important;
+            bottom: calc(var(--composer-height, 74px) + 36px + var(--safe-bottom));
+        }
+
+        html.is-android .composer-dock {
+            background: var(--bg-app) !important;
+            border-top: none !important;
+        }
+
+        html.is-android.dark .pill-bar {
+            background-color: #242429 !important;
+            border: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
+        html.is-android:not(.dark) .pill-bar {
+            background-color: #ececef !important;
+            border: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
+        /* =========================================================================
+       13. IPHONE EXPERIMENTAL: CLASSIC DESIGN
+       ========================================================================= */
+        html.is-iphone.classic-design .top-header {
+            height: calc(58px + var(--safe-top));
+            padding: var(--safe-top) 14px 0;
+            background: rgba(var(--bg-app-rgb), 0.72) !important;
+            backdrop-filter: blur(20px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+            border-bottom: none !important;
+        }
+
+        html.is-iphone.classic-design .top-header::before {
+            display: none !important;
+        }
+
+        html.is-iphone.classic-design .sidebar {
+            backdrop-filter: blur(20px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+        }
+
+        html.is-iphone.classic-design .btn-new-chat,
+        html.is-iphone.classic-design .sidebar-search-input,
+        html.is-iphone.classic-design .sidebar-top>.icon-btn,
+        html.is-iphone.classic-design .header-left>.icon-btn,
+        html.is-iphone.classic-design .header-right,
+        html.is-iphone.classic-design #btn-close-settings {
+            border: 1px solid var(--border-subtle) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow: none !important;
+        }
+
+        html.is-iphone.classic-design .btn-new-chat,
+        html.is-iphone.classic-design .sidebar-search-input {
+            background-color: var(--bg-card) !important;
+        }
+
+        html.is-iphone.classic-design .sidebar-top>.icon-btn,
+        html.is-iphone.classic-design .header-left>.icon-btn,
+        html.is-iphone.classic-design .header-right,
+        html.is-iphone.classic-design #btn-close-settings {
+            background-color: transparent !important;
+            border: none !important;
+        }
+
+        html.is-iphone.classic-design .composer-dock {
+            background: rgba(var(--bg-app-rgb), 0.72) !important;
+            backdrop-filter: blur(20px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+            border-top: none !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            padding-bottom: max(12px, var(--iphone-safe-bottom-px, var(--safe-bottom))) !important;
+        }
+
+        html.is-iphone.classic-design.iphone-keyboard-open .composer-dock {
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            padding-bottom: 12px !important;
+        }
+
+        html.is-iphone.classic-design.dark .pill-bar {
+            background-color: #242429 !important;
+            border: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow: none !important;
+        }
+
+        html.is-iphone.classic-design:not(.dark) .pill-bar {
+            background-color: #ececef !important;
+            border: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow: none !important;
+        }
+
+        html.is-iphone.classic-design .scroll-to-bottom-btn {
+            background-color: rgba(var(--bg-card-rgb), 0.78) !important;
+            backdrop-filter: blur(20px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+            border: none !important;
+            box-shadow: var(--shadow-sm) !important;
         }
 
         html.is-android .top-header::before {
@@ -3500,37 +3617,21 @@
                         Clear All
                     </button>
                 </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- ===================================================================== -->
-    <!-- 4. DELETE CHAT CONFIRMATION MODAL                                     -->
-    <!-- ===================================================================== -->
-    <div id="delete-confirm-modal" class="modal-overlay hidden anim-fade-in">
-        <div class="modal-card anim-scale-in" style="max-width: 380px;">
-            <div class="modal-header">
-                <h3 class="modal-title">Delete chat?</h3>
-                <button type="button" onclick="window.DragonApp && window.DragonApp.cancelDeleteChat()"
-                    aria-label="Close" class="icon-btn btn-spring hover-elevate">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body" style="gap: 16px;">
-                <p id="delete-confirm-text" class="setting-desc" style="font-size: 14px; color: var(--text-secondary);">
-                    Are you sure you want to permanently delete this conversation?
-                </p>
-                <div class="confirm-actions">
-                    <button type="button" onclick="window.DragonApp && window.DragonApp.cancelDeleteChat()"
-                        class="btn-modal-cancel btn-spring hover-elevate">
-                        Cancel
-                    </button>
-                    <button type="button" onclick="window.DragonApp && window.DragonApp.confirmDeleteChat()"
-                        class="btn-modal-danger btn-spring hover-primary">
-                        Delete
-                    </button>
+                <!-- iPhone-only Experimental Settings -->
+                <div id="setting-row-experimental" class="hidden"
+                    style="padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+                    <div class="setting-label" style="margin-bottom: 10px;">Experimental Settings</div>
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label" style="font-weight: 500;">Classic Design</div>
+                            <div class="setting-desc">Use the classic layout with 20px blur on bars and sidebar, without Liquid Glass buttons.</div>
+                        </div>
+                        <button id="toggle-classic-design" type="button" role="switch" aria-checked="false"
+                            onclick="window.DragonApp && window.DragonApp.toggleClassicDesign()" class="switch-btn">
+                            <span class="switch-knob"></span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -3788,6 +3889,7 @@
                     enterToSend: isMobileDevice() ? false : Boolean(initSettings.enterToSend),
                     showScrollArrow: initSettings.showScrollArrow === undefined ? true : Boolean(initSettings.showScrollArrow),
                     autoOpenKeyboard: isMobileDevice() ? false : Boolean(initSettings.autoOpenKeyboard),
+                    classicDesign: Boolean(initSettings.classicDesign),
                     userName: initSettings.userName || globalPrefs.userName || '',
                     apiKey: initSettings.apiKey || '',
                     systemPrompt: initSettings.systemPrompt || '',
@@ -4012,6 +4114,8 @@
             var toggleEnterSendBtn = document.getElementById('toggle-enter-send');
             var toggleScrollArrowBtn = document.getElementById('toggle-scroll-arrow');
             var toggleAutoKeyboardBtn = document.getElementById('toggle-auto-keyboard');
+            var toggleClassicDesignBtn = document.getElementById('toggle-classic-design');
+            var settingRowExperimental = document.getElementById('setting-row-experimental');
             var settingRowEnterSend = document.getElementById('setting-row-enter-send');
             var settingRowAutoKeyboard = document.getElementById('setting-row-auto-keyboard');
             var composerDockEl = document.querySelector('.composer-dock');
@@ -5294,9 +5398,21 @@
                 if (toggleEnterSendBtn) toggleEnterSendBtn.setAttribute('aria-checked', String(Boolean(state.settings.enterToSend)));
                 if (toggleScrollArrowBtn) toggleScrollArrowBtn.setAttribute('aria-checked', String(Boolean(state.settings.showScrollArrow)));
                 if (toggleAutoKeyboardBtn) toggleAutoKeyboardBtn.setAttribute('aria-checked', String(Boolean(state.settings.autoOpenKeyboard)));
+                if (toggleClassicDesignBtn) toggleClassicDesignBtn.setAttribute('aria-checked', String(Boolean(state.settings.classicDesign)));
+                if (settingRowExperimental) settingRowExperimental.classList.toggle('hidden', !isIphoneDevice());
                 var hideMobileOnly = isMobileDevice();
                 if (settingRowEnterSend) settingRowEnterSend.classList.toggle('hidden', hideMobileOnly);
                 if (settingRowAutoKeyboard) settingRowAutoKeyboard.classList.toggle('hidden', hideMobileOnly);
+            }
+            function applyClassicDesignClass() {
+                document.documentElement.classList.toggle('classic-design', isIphoneDevice() && Boolean(state.settings.classicDesign));
+            }
+            function toggleClassicDesign() {
+                state.settings.classicDesign = !state.settings.classicDesign;
+                saveGlobalPrefs(state.settings);
+                syncStateToStorage();
+                applyClassicDesignClass();
+                updateSettingsToggleUI();
             }
             function openSettings() {
                 updateSettingsToggleUI();
@@ -5379,10 +5495,11 @@
                 if (!isIphoneDevice()) return;
                 var probe = document.getElementById('safe-area-probe');
                 var insetBottom = probe ? (probe.getBoundingClientRect().height || 0) : 0;
-                var hasHomeBar = insetBottom >= 18 || (window.screen && Math.max(window.screen.width, window.screen.height) >= 812);
+                var screenH = window.screen ? Math.max(window.screen.width, window.screen.height) : 0;
+                var hasHomeBar = insetBottom >= 18 || screenH >= 812 || (window.innerHeight >= 780 && window.devicePixelRatio >= 3);
                 document.documentElement.classList.toggle('faceid-iphone-top-bar', hasHomeBar);
                 document.documentElement.classList.toggle('iphone-safearea-active', hasHomeBar);
-                var padPx = Math.max(14, Math.min(34, Math.round(insetBottom || (hasHomeBar ? 20 : 14))));
+                var padPx = Math.max(hasHomeBar ? 20 : 14, Math.min(34, Math.round(insetBottom || (hasHomeBar ? 24 : 14))));
                 document.documentElement.style.setProperty('--iphone-safe-bottom-px', padPx + 'px');
             }
 
@@ -5440,12 +5557,14 @@
                 setBuildViewport: setBuildViewport, copyActiveBuildCode: copyActiveBuildCode, downloadActiveBuildApp: downloadActiveBuildApp,
                 openSettings: openSettings, closeSettings: closeSettings,
                 toggleEnterToSend: toggleEnterToSend, toggleScrollArrow: toggleScrollArrow, toggleAutoKeyboard: toggleAutoKeyboard,
+                toggleClassicDesign: toggleClassicDesign,
                 toggleKeyVisibility: toggleKeyVisibility, exportAccountData: exportAccountData, triggerImportData: triggerImportData,
                 clearAllChats: clearAllChats, cancelClearAllChats: cancelClearAllChats, confirmClearAllChats: confirmClearAllChats
             };
 
             // Initialize
             syncSafeAreaClasses();
+            applyClassicDesignClass();
             applyTheme();
             applyLanguageUI();
             updateSettingsToggleUI();
