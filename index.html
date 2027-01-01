@@ -2738,6 +2738,7 @@
         }
 
         html.is-iphone.classic-design .sidebar {
+            background-color: rgba(var(--bg-app-rgb), 0.78) !important;
             backdrop-filter: blur(20px) saturate(160%) !important;
             -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
         }
@@ -2765,6 +2766,23 @@
         html.is-iphone.classic-design #btn-close-settings {
             background-color: transparent !important;
             border: none !important;
+        }
+
+        html.is-iphone.classic-design .suggestion-card {
+            background-color: var(--bg-sidebar) !important;
+            border: 1px solid var(--border-subtle) !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
+        html.is-iphone.classic-design .build-mode-switcher,
+        html.is-iphone.classic-design #mode-dropdown {
+            background-color: rgba(var(--bg-card-rgb), 0.85) !important;
+            backdrop-filter: blur(20px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+            border: 1px solid var(--border-subtle) !important;
+            box-shadow: var(--shadow-sm) !important;
         }
 
         html.is-iphone.classic-design .composer-dock {
@@ -2805,47 +2823,26 @@
             -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
             border: none !important;
             box-shadow: var(--shadow-sm) !important;
-        }
-
-        html.is-android .top-header::before {
-            display: none !important;
-        }
-
-        html.is-android .scroll-to-bottom-btn {
-            background-color: var(--bg-card) !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-            bottom: calc(var(--composer-height, 74px) + 36px + var(--safe-bottom));
-        }
-
-        html.is-android .composer-dock {
-            background: var(--bg-app) !important;
-            border-top: 1px solid var(--border-subtle) !important;
-        }
-
-        html.is-android .pill-bar {
-            background-color: var(--bg-elevated) !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
+            bottom: calc(var(--composer-height, 74px) + 34px + var(--iphone-safe-bottom-px, var(--safe-bottom)));
         }
 
         html.android-keyboard-open .app-shell {
             height: var(--android-vv-height, 100%) !important;
             min-height: 0 !important;
-            top: var(--android-vv-top, 0px) !important;
+            top: 0px !important;
         }
 
         html.android-keyboard-open .composer-dock {
-            position: fixed;
+            position: absolute;
             left: 0;
             right: 0;
-            bottom: var(--android-kb-offset, 0px);
+            bottom: 0;
             padding-bottom: 12px;
             z-index: 25;
         }
 
         html.android-keyboard-open .messages-viewport {
-            padding-bottom: calc(96px + var(--android-kb-offset, 0px));
+            padding-bottom: 96px;
         }
 
         html.android-keyboard-open .scroll-to-bottom-btn {
@@ -4438,13 +4435,6 @@
                     if (isIphoneDevice()) triggerIosSwitchHaptic();
                 } catch (e) { }
             }
-            function triggerSidebarHaptic(style) {
-                try {
-                    if (!isMobileDevice()) return;
-                    if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(style === 'soft' ? 6 : 12);
-                    else if (isIphoneDevice()) triggerIosSwitchHaptic();
-                } catch (e) { }
-            }
             function openSidebar(hapticStyle) {
                 if (chatInputEl && document.activeElement === chatInputEl) {
                     chatInputEl.blur();
@@ -4513,33 +4503,6 @@
                 if (!wasLocked) return;
                 if (swipeState.wasOpen) { if (dx < -55) closeSidebar('soft'); else openSidebar('soft'); }
                 else { if (dx > 55) { if (!alreadyFired) openSidebar('click'); else { sidebar.classList.add('is-open'); sidebarBackdrop.classList.add('is-open'); } } else closeSidebar('soft'); }
-            }, { passive: true });
-            document.addEventListener('touchmove', function (e) {
-                if (!swipeState.active || e.touches.length !== 1) return;
-                var touch = e.touches[0];
-                var dx = touch.clientX - swipeState.startX, dy = touch.clientY - swipeState.startY;
-                if (!swipeState.lockedHorizontal) {
-                    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { swipeState.active = false; return; }
-                    if (Math.abs(dx) > 10) { swipeState.lockedHorizontal = true; sidebar.classList.add('is-swiping'); sidebarBackdrop.classList.add('is-swiping'); }
-                    else return;
-                }
-                swipeState.currentX = touch.clientX;
-                var width = sidebar.offsetWidth || 280;
-                var tx = swipeState.wasOpen ? Math.max(-width, Math.min(0, dx)) : Math.max(-width, Math.min(0, -width + dx));
-                var progress = 1 - Math.abs(tx) / width;
-                sidebar.style.transform = 'translateX(' + tx + 'px)';
-                sidebarBackdrop.style.opacity = String(Math.max(0, Math.min(1, progress)));
-                sidebarBackdrop.style.pointerEvents = progress > 0.05 ? 'auto' : 'none';
-            }, { passive: true });
-            document.addEventListener('touchend', function () {
-                if (!swipeState.active) return;
-                var wasLocked = swipeState.lockedHorizontal, dx = swipeState.currentX - swipeState.startX;
-                swipeState.active = false; swipeState.lockedHorizontal = false;
-                sidebar.classList.remove('is-swiping'); sidebarBackdrop.classList.remove('is-swiping');
-                sidebar.style.transform = ''; sidebarBackdrop.style.opacity = ''; sidebarBackdrop.style.pointerEvents = '';
-                if (!wasLocked) return;
-                if (swipeState.wasOpen) { if (dx < -55) closeSidebar('soft'); else openSidebar('soft'); }
-                else { if (dx > 55) openSidebar('soft'); else closeSidebar('soft'); }
             }, { passive: true });
 
             function applyLanguageUI() {
@@ -4926,14 +4889,14 @@
                 });
                 chatInputEl.addEventListener('focus', function () {
                     if (!isIphoneDevice() && !isAndroidDevice()) return;
-                    if (isIphoneDevice()) {
+                    if (isIphoneDevice() || isAndroidDevice()) {
                         try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) { }
                     }
                     syncViewportHeight();
-                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 60);
-                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 160);
-                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 300);
-                    setTimeout(function () { if (isIphoneDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 480);
+                    setTimeout(function () { if (isIphoneDevice() || isAndroidDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 60);
+                    setTimeout(function () { if (isIphoneDevice() || isAndroidDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 160);
+                    setTimeout(function () { if (isIphoneDevice() || isAndroidDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 300);
+                    setTimeout(function () { if (isIphoneDevice() || isAndroidDevice()) try { window.scrollTo(0, 0); } catch (e) { } syncViewportHeight(); }, 480);
                 });
                 chatInputEl.addEventListener('blur', function () {
                     if (!isIphoneDevice() && !isAndroidDevice()) return;
@@ -5524,11 +5487,13 @@
                     document.documentElement.style.setProperty('--iphone-vv-top', '0px');
                     document.documentElement.style.setProperty('--iphone-kb-offset', (kbOpen ? finalOffset : 0) + 'px');
                 } else if (isAndroidDevice()) {
-                    var aOffset = kbOpen ? Math.max(shrunkBy, offset) : 0;
+                    if (kbOpen) {
+                        try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) { }
+                    }
                     document.documentElement.classList.toggle('android-keyboard-open', kbOpen);
                     document.documentElement.style.setProperty('--android-vv-height', vv.height + 'px');
-                    document.documentElement.style.setProperty('--android-vv-top', vv.offsetTop + 'px');
-                    document.documentElement.style.setProperty('--android-kb-offset', aOffset + 'px');
+                    document.documentElement.style.setProperty('--android-vv-top', '0px');
+                    document.documentElement.style.setProperty('--android-kb-offset', '0px');
                 }
             }
 
