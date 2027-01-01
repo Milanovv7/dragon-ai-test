@@ -2705,11 +2705,13 @@
         html.is-android .composer-dock {
             background: var(--bg-app) !important;
             border-top: none !important;
+            box-shadow: none !important;
         }
 
         html.is-android.dark .pill-bar {
             background-color: #242429 !important;
             border: none !important;
+            box-shadow: none !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
@@ -2717,6 +2719,7 @@
         html.is-android:not(.dark) .pill-bar {
             background-color: #ececef !important;
             border: none !important;
+            box-shadow: none !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
@@ -2827,22 +2830,22 @@
         }
 
         html.android-keyboard-open .app-shell {
-            height: var(--android-vv-height, 100%) !important;
+            height: 100% !important;
             min-height: 0 !important;
             top: 0px !important;
         }
 
         html.android-keyboard-open .composer-dock {
-            position: absolute;
+            position: fixed;
             left: 0;
             right: 0;
-            bottom: 0;
+            bottom: var(--android-kb-offset, 0px);
             padding-bottom: 12px;
             z-index: 25;
         }
 
         html.android-keyboard-open .messages-viewport {
-            padding-bottom: 96px;
+            padding-bottom: calc(96px + var(--android-kb-offset, 0px));
         }
 
         html.android-keyboard-open .scroll-to-bottom-btn {
@@ -4859,12 +4862,20 @@
 
             function autoResizeTextarea() {
                 if (!chatInputEl) return;
+                if (!chatInputEl.value) {
+                    chatInputEl.style.height = '38px';
+                    if (pillBarEl) {
+                        pillBarEl.classList.remove('is-multiline');
+                        document.documentElement.style.setProperty('--composer-height', '54px');
+                    }
+                    return;
+                }
                 chatInputEl.style.height = 'auto';
-                var h = Math.min(chatInputEl.scrollHeight, 150);
+                var h = Math.min(Math.max(38, chatInputEl.scrollHeight), 150);
                 chatInputEl.style.height = h + 'px';
                 if (pillBarEl) {
                     pillBarEl.classList.toggle('is-multiline', h > 46);
-                    var barH = Math.max(52, pillBarEl.offsetHeight || (h + 12));
+                    var barH = Math.max(54, pillBarEl.offsetHeight || (h + 16));
                     document.documentElement.style.setProperty('--composer-height', barH + 'px');
                 }
             }
@@ -5487,13 +5498,14 @@
                     document.documentElement.style.setProperty('--iphone-vv-top', '0px');
                     document.documentElement.style.setProperty('--iphone-kb-offset', (kbOpen ? finalOffset : 0) + 'px');
                 } else if (isAndroidDevice()) {
+                    var androidOffset = Math.max(shrunkBy, offset);
                     if (kbOpen) {
                         try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (e) { }
                     }
                     document.documentElement.classList.toggle('android-keyboard-open', kbOpen);
                     document.documentElement.style.setProperty('--android-vv-height', vv.height + 'px');
                     document.documentElement.style.setProperty('--android-vv-top', '0px');
-                    document.documentElement.style.setProperty('--android-kb-offset', '0px');
+                    document.documentElement.style.setProperty('--android-kb-offset', (kbOpen ? androidOffset : 0) + 'px');
                 }
             }
 
